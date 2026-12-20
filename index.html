@@ -1,11 +1,377 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Placeholder</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CuckooParrot Game Center — small games by Patty &amp; Shu</title>
+<meta name="description" content="Small browser games by Patty and Shu Miyao Andrade in Portugal. Correio da Lua is open now.">
+<meta property="og:title" content="CuckooParrot Game Center">
+<meta property="og:description" content="Small browser games by Patty and Shu Miyao Andrade.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://game-center.cuckooparrot.com/">
+<link rel="icon" type="image/png" href="logo.png">
+<style>
+  /* Design follows cuckooparrot.com:
+     golden yellow #F9B213 header, white serif body, burgundy #6D121E footer. */
+  :root{
+    --yellow:#F9B213;
+    --maroon:#6D121E;
+    --heading:#374151;
+    --body:#6B7280;
+    --line:#E5E7EB;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:#fff;color:var(--body);
+    font-family:Georgia,"Times New Roman","Hiragino Mincho ProN",serif;
+    font-size:19px;line-height:1.65;
+  }
+  a{color:var(--body);text-decoration:underline;text-underline-offset:3px}
+  a:hover{color:var(--maroon)}
+
+  /* ---------- header: yellow band, script logo left (as on cuckooparrot.com) ---------- */
+  header{
+    background:var(--yellow);
+    box-shadow:0 10px 18px rgba(0,0,0,.10);
+    position:relative;z-index:2;
+  }
+  .header-inner{
+    max-width:1360px;margin:0 auto;padding:14px 28px;
+    display:flex;align-items:center;justify-content:space-between;gap:20px;
+  }
+  .logo{text-decoration:none;color:var(--maroon);display:flex;align-items:center;gap:14px}
+  .logo-img{height:88px;width:auto;display:block}
+  @media (max-width:640px){.logo-img{height:62px}}
+  .logo .sub{
+    font-family:Georgia,serif;font-size:13px;letter-spacing:.34em;
+    text-transform:uppercase;color:var(--maroon);
+    border-left:1px solid rgba(109,18,30,.4);padding-left:14px;
+  }
+  nav{display:flex;align-items:center;gap:26px;font-size:16px}
+  .lang{display:flex;align-items:center;gap:6px;font-family:"Helvetica Neue",Arial,sans-serif;font-size:13.5px;font-weight:700}
+  .lang button{
+    appearance:none;background:none;border:1.5px solid rgba(109,18,30,.55);color:var(--maroon);
+    font:inherit;padding:4px 10px;cursor:pointer;border-radius:999px;
+  }
+  .lang button[aria-pressed="true"]{background:var(--maroon);color:var(--yellow);border-color:var(--maroon)}
+  nav a{color:var(--maroon);text-decoration:none}
+  nav a:hover{text-decoration:underline;text-underline-offset:4px}
+  @media (max-width:640px){
+    .logo .sub{display:none}
+    nav{gap:16px;font-size:15px}
+  }
+
+  .wrap{max-width:1360px;margin:0 auto;padding:0 28px}
+
+  /* ---------- intro: centered serif heading, PT then EN (as on cuckooparrot.com) ---------- */
+  .intro{padding:84px 0 8px}
+  h1{
+    margin:0 0 54px;text-align:center;font-weight:400;
+    font-size:clamp(30px,4.4vw,40px);line-height:1.25;color:var(--heading);
+  }
+  .intro p{margin:0 0 30px}
+  .byline{
+    display:flex;align-items:center;gap:12px;margin-top:44px;
+    font-family:"Helvetica Neue",Arial,sans-serif;font-size:15px;font-weight:600;color:var(--heading);
+  }
+  .byline .avatar{
+    width:32px;height:32px;border-radius:50%;background:var(--yellow);color:var(--maroon);
+    display:flex;align-items:center;justify-content:center;
+    font-family:Georgia,serif;font-style:italic;font-size:15px;font-weight:700;
+  }
+
+  /* ---------- games ---------- */
+  .games{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
+    gap:34px;padding:64px 0 96px;
+  }
+  .cabinet{
+    border:1px solid var(--line);background:#fff;
+    display:flex;flex-direction:column;
+    transition:box-shadow .25s ease,transform .25s ease;
+  }
+  .cabinet:hover{box-shadow:0 14px 34px rgba(55,65,81,.14);transform:translateY(-3px)}
+  .screen{aspect-ratio:16/10;position:relative;overflow:hidden}
+  .screen svg{width:100%;height:100%;display:block}
+  .badge{
+    position:absolute;top:14px;left:14px;
+    font-family:"Helvetica Neue",Arial,sans-serif;
+    font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
+    padding:6px 11px;
+  }
+  .badge.now{background:var(--yellow);color:var(--maroon)}
+  .badge.soon{background:var(--maroon);color:var(--yellow)}
+  .body{padding:24px 26px 28px;display:flex;flex-direction:column;gap:12px;flex:1}
+  .body h2{margin:0;font-weight:400;font-size:27px;line-height:1.25;color:var(--heading)}
+  .body h2 small{
+    display:block;margin-top:5px;font-size:13px;letter-spacing:.22em;
+    text-transform:uppercase;color:var(--maroon);
+  }
+  .body p{margin:0;font-size:17px;flex:1}
+  .meta{display:flex;flex-wrap:wrap;gap:8px}
+  .meta span{
+    font-family:"Helvetica Neue",Arial,sans-serif;font-size:12.5px;
+    border:1px solid var(--line);border-radius:999px;padding:4px 11px;color:var(--body);
+  }
+  .play{
+    margin-top:8px;display:block;text-align:center;text-decoration:none;
+    background:var(--yellow);color:var(--maroon);
+    font-family:"Helvetica Neue",Arial,sans-serif;font-weight:700;font-size:16.5px;
+    padding:15px 20px;transition:background .15s ease,color .15s ease;
+  }
+  .play:hover{background:var(--maroon);color:var(--yellow)}
+  .play.disabled{
+    background:#fff;color:#9CA3AF;border:1.5px dashed #D1D5DB;cursor:default;font-weight:600;
+  }
+  .play.disabled:hover{background:#fff;color:#9CA3AF}
+
+  /* ---------- footer: burgundy band, yellow text (as on cuckooparrot.com) ---------- */
+  footer{background:var(--maroon);color:var(--yellow)}
+  .footer-inner{
+    max-width:1360px;margin:0 auto;padding:54px 28px 26px;
+    display:flex;flex-wrap:wrap;gap:36px 80px;justify-content:space-between;
+  }
+  footer .script{
+    font-family:"Brush Script MT","Segoe Script","Bradley Hand",cursive;
+    font-size:clamp(34px,4.6vw,50px);line-height:1.1;
+  }
+  footer .services{margin:26px 0 0;font-size:16.5px}
+  footer h3{
+    margin:6px 0 34px;font-weight:400;font-size:25px;letter-spacing:.08em;
+  }
+  footer a{color:var(--yellow);text-decoration:none;font-weight:700;font-size:16.5px}
+  footer a:hover{text-decoration:underline;text-underline-offset:4px}
+  .copyright{
+    text-align:center;font-weight:700;font-size:16.5px;
+    padding:54px 20px 22px;
+  }
+</style>
 </head>
 <body>
-    <p>placeholder</p>
+
+<header>
+  <div class="header-inner">
+    <a class="logo" href="./" aria-label="CuckooParrot Game Center">
+      <img class="logo-img" src="logo.png" alt="CuckooParrot" width="640">
+      <span class="sub">Game<br>Center</span>
+    </a>
+    <nav>
+      <a href="#jogos" data-i18n="navGames">Games</a>
+      <a href="https://cuckooparrot.com/">cuckooparrot.com</a>
+      <span class="lang" role="group" aria-label="Language / Idioma">
+        <button type="button" id="lang-en" aria-pressed="true">EN</button>
+        <button type="button" id="lang-pt" aria-pressed="false">PT</button>
+      </span>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <section class="intro">
+    <h1 data-i18n="h1">Small games, made by hand</h1>
+    <p data-i18n="intro1">Thank you for visiting the CuckooParrot Game Center, by Patty and Shu Miyao Andrade. It is a little arcade of browser games with nothing to install: open one, play a bit, and get on with your day.</p>
+    <p data-i18n="intro2">The arcade keeps growing, one game at a time. Everything below is either open now or still in the workshop.</p>
+    <div class="byline"><span class="avatar" aria-hidden="true">A</span> The Andrade Miyaos</div>
+  </section>
+
+  <main class="games" id="jogos">
+    <!--
+      COMO ADICIONAR UM JOGO / ゲームの追加方法:
+      1. Copiar um bloco <article class="cabinet"> inteiro e colar aqui dentro.
+      2. Trocar: badge (now = jogar agora / soon = em construção),
+         título, autor, descrição, meta e o link do botão .play.
+      3. A grelha ajusta-se sozinha: 3, 6, 9... jogos, sem mexer no CSS.
+      Ver README.md nesta pasta para a checklist completa.
+    -->
+
+    <!-- Jogo 1: Correio da Lua (Patrícia) -->
+    <article class="cabinet">
+      <div class="screen">
+        <span class="badge now" data-i18n="badgeNow">Play now</span>
+        <svg viewBox="0 0 480 300" role="img" aria-label="A Lua sobre telhados à noite, com um envelope a voar entre estrelas">
+          <rect width="480" height="300" fill="#14213e"/>
+          <circle cx="70" cy="52" r="2.4" fill="#fff7dd"/><circle cx="150" cy="34" r="1.8" fill="#fff7dd"/>
+          <circle cx="250" cy="58" r="2.2" fill="#fff7dd"/><circle cx="330" cy="30" r="1.7" fill="#fff7dd"/>
+          <circle cx="430" cy="66" r="2.3" fill="#fff7dd"/><circle cx="110" cy="96" r="1.6" fill="#fff7dd"/>
+          <circle cx="390" cy="110" r="1.6" fill="#fff7dd"/>
+          <path d="M398 34a52 52 0 1 0 30 88 62 62 0 0 1-30-88z" fill="#f6d98a"/>
+          <circle cx="372" cy="72" r="4" fill="#e8c877"/><circle cx="356" cy="98" r="3" fill="#e8c877"/>
+          <path d="M52 196 C130 130, 210 216, 288 150 S 400 96, 428 118" fill="none" stroke="#39c2a5" stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round"/>
+          <g transform="rotate(-10 150 168)">
+            <rect x="112" y="144" width="76" height="50" rx="7" fill="#fff8e6"/>
+            <path d="M112 151 L150 178 L188 151" fill="none" stroke="#ff7a5c" stroke-width="4" stroke-linejoin="round"/>
+          </g>
+          <path d="M0 300 L0 248 L52 248 L52 228 L96 228 L96 254 L150 254 L150 236 L206 236 L206 258 L262 258 L262 240 L318 240 L318 256 L376 256 L376 232 L428 232 L428 250 L480 250 L480 300 Z" fill="#0b1426"/>
+          <g fill="#f6d98a">
+            <rect x="22" y="262" width="9" height="11"/><rect x="70" y="240" width="8" height="10"/>
+            <rect x="122" y="266" width="9" height="11"/><rect x="176" y="248" width="8" height="10"/>
+            <rect x="232" y="270" width="9" height="11"/><rect x="288" y="252" width="8" height="10"/>
+            <rect x="344" y="268" width="9" height="11"/><rect x="400" y="244" width="8" height="10"/>
+            <rect x="448" y="262" width="9" height="11"/>
+          </g>
+        </svg>
+      </div>
+      <div class="body">
+        <h2 data-i18n="g1title">Correio da Lua <small>Moon Post · by Patty</small></h2>
+        <p data-i18n="g1desc">You are the night postwoman. Each level is an envelope: draw from star&nbsp;1, in order, dodging the clouds, and deliver the dreams before dawn.</p>
+        <div class="meta"><span data-i18n="g1m1">drawing</span><span data-i18n="g1m2">25–40 sec per level</span><span data-i18n="g1m3">progress saved</span></div>
+        <a class="play" href="https://game-center.cuckooparrot.com/correio-da-lua/" data-i18n="g1play">▶ Play Correio da Lua</a>
+      </div>
+    </article>
+
+    <!-- Jogo 2: comboio (Shu, em construção) -->
+    <article class="cabinet">
+      <div class="screen">
+        <span class="badge soon" data-i18n="badgeBuild">In the workshop</span>
+        <svg viewBox="0 0 480 300" role="img" aria-label="Um comboio branco com faixa verde a atravessar planícies douradas do Alentejo">
+          <rect width="480" height="300" fill="#f2d492"/>
+          <circle cx="404" cy="56" r="30" fill="#ffdf9e"/>
+          <circle cx="404" cy="56" r="42" fill="none" stroke="#ffdf9e" stroke-width="3" opacity=".55"/>
+          <path d="M0 168 Q120 132 240 158 T480 146 L480 300 L0 300 Z" fill="#d9a94f"/>
+          <path d="M0 206 Q140 178 280 198 T480 190 L480 300 L0 300 Z" fill="#b97f35"/>
+          <g fill="#5d7a3a">
+            <circle cx="64" cy="176" r="15"/><circle cx="118" cy="188" r="11"/>
+            <circle cx="392" cy="182" r="14"/><circle cx="438" cy="196" r="10"/>
+          </g>
+          <g stroke="#4a3a22" stroke-width="4"><path d="M64 186v14M392 192v13"/></g>
+          <g fill="#fff8e6"><rect x="206" y="128" width="58" height="34" rx="3"/><rect x="222" y="108" width="12" height="24"/></g>
+          <path d="M200 130 L235 112 L270 130 Z" fill="#c9502e"/>
+          <rect x="230" y="140" width="10" height="22" fill="#7a4a2b"/>
+          <path d="M0 252 L480 228" stroke="#5b4632" stroke-width="5"/>
+          <path d="M0 262 L480 238" stroke="#5b4632" stroke-width="5"/>
+          <g stroke="#8a6a44" stroke-width="5">
+            <path d="M30 246v18M90 243v18M150 240v18M210 237v18M270 234v18M330 231v18M390 228v18M450 225v18"/>
+          </g>
+          <rect x="150" y="196" width="150" height="42" rx="10" fill="#fff8e6"/>
+          <rect x="150" y="220" width="150" height="10" fill="#2e8b6e"/>
+          <g fill="#22355c">
+            <rect x="162" y="205" width="20" height="13" rx="2"/><rect x="190" y="205" width="20" height="13" rx="2"/>
+            <rect x="218" y="205" width="20" height="13" rx="2"/><rect x="246" y="205" width="20" height="13" rx="2"/>
+          </g>
+          <circle cx="178" cy="244" r="8" fill="#33261a"/><circle cx="272" cy="240" r="8" fill="#33261a"/>
+          <path d="M300 206 q26 4 24 20 l-24 2z" fill="#fff8e6"/>
+        </svg>
+      </div>
+      <div class="body">
+        <h2 data-i18n="g2title">The Day the President Comes <small>by Shu · on its way</small></h2>
+        <p data-i18n="g2desc">Extend the railway into the interior, connect the towns the map forgot, and get everything ready for the day the President makes the trip. Three years, with elections along the way.</p>
+        <div class="meta"><span data-i18n="g2m1">management</span><span data-i18n="g2m2">hexagons</span><span data-i18n="g2m3">about 30 min</span></div>
+        <span class="play disabled" aria-disabled="true" data-i18n="g2play">Still in the workshop</span>
+      </div>
+    </article>
+
+    <!-- Jogo 3: próximo da Patrícia (em produção) -->
+    <article class="cabinet">
+      <div class="screen">
+        <span class="badge soon" data-i18n="badgeProd">In production</span>
+        <svg viewBox="0 0 480 300" role="img" aria-label="Uma máquina de jogos vazia à espera do próximo jogo">
+          <rect width="480" height="300" fill="#F9B213"/>
+          <g fill="none" stroke="#6D121E" stroke-width="3" stroke-dasharray="8 8" opacity=".8">
+            <rect x="176" y="52" width="128" height="196" rx="10"/>
+            <rect x="196" y="74" width="88" height="76" rx="6"/>
+          </g>
+          <circle cx="216" cy="196" r="11" fill="none" stroke="#6D121E" stroke-width="3"/>
+          <circle cx="264" cy="196" r="11" fill="#6D121E"/>
+          <text x="240" y="128" text-anchor="middle" font-size="46" fill="#6D121E" font-family="Georgia,serif" font-style="italic">?</text>
+          <path d="M120 266 h240" stroke="#6D121E" stroke-width="3" stroke-linecap="round" opacity=".45"/>
+        </svg>
+      </div>
+      <div class="body">
+        <h2 data-i18n="g3title">Patty’s next one <small>by Patty · already moving</small></h2>
+        <p data-i18n="g3desc">Correio da Lua has barely opened and she is already on the next one. What is it? We are not saying yet. This spot is saved for it.</p>
+        <div class="meta"><span data-i18n="g3m1">in production</span><span data-i18n="g3m2">a secret, for now</span></div>
+        <span class="play disabled" aria-disabled="true" data-i18n="g3play">Coming soon</span>
+      </div>
+    </article>
+  </main>
+
+</div>
+
+<footer>
+  <div class="footer-inner">
+    <div>
+      <div class="script">CuckooParrot Game Center</div>
+      <p class="services" data-i18n="services">Small browser games by Patty and Shu Miyao Andrade.</p>
+      <p class="services"><a href="https://cuckooparrot.com/">cuckooparrot.com ↗</a></p>
+    </div>
+    <div>
+      <h3 data-i18n="contacts">CONTACTS</h3>
+      <a href="mailto:info@cuckooparrot.com">✉ info@cuckooparrot.com</a>
+    </div>
+  </div>
+  <div class="copyright">Copyright © <span id="year">2026</span> CuckooParrot</div>
+</footer>
+
+<script>
+  document.getElementById('year').textContent = new Date().getFullYear();
+
+  var I18N = {
+    en: {
+      title: 'CuckooParrot Game Center — small games by Patty & Shu',
+      navGames: 'Games',
+      h1: 'Small games, made by hand',
+      intro1: 'Thank you for visiting the CuckooParrot Game Center, by Patty and Shu Miyao Andrade. It is a little arcade of browser games with nothing to install: open one, play a bit, and get on with your day.',
+      intro2: 'The arcade keeps growing, one game at a time. Everything below is either open now or still in the workshop.',
+      badgeNow: 'Play now', badgeBuild: 'In the workshop', badgeProd: 'In production',
+      g1title: 'Correio da Lua <small>Moon Post · by Patty</small>',
+      g1desc: 'You are the night postwoman. Each level is an envelope: draw from star&nbsp;1, in order, dodging the clouds, and deliver the dreams before dawn.',
+      g1m1: 'drawing', g1m2: '25–40 sec per level', g1m3: 'progress saved',
+      g1play: '▶ Play Correio da Lua',
+      g2title: 'The Day the President Comes <small>by Shu · on its way</small>',
+      g2desc: 'Extend the railway into the interior, connect the towns the map forgot, and get everything ready for the day the President makes the trip. Three years, with elections along the way.',
+      g2m1: 'management', g2m2: 'hexagons', g2m3: 'about 30 min',
+      g2play: 'Still in the workshop',
+      g3title: 'Patty’s next one <small>by Patty · already moving</small>',
+      g3desc: 'Correio da Lua has barely opened and she is already on the next one. What is it? We are not saying yet. This spot is saved for it.',
+      g3m1: 'in production', g3m2: 'a secret, for now',
+      g3play: 'Coming soon',
+      services: 'Small browser games by Patty and Shu Miyao Andrade.',
+      contacts: 'CONTACTS'
+    },
+    pt: {
+      title: 'CuckooParrot Game Center — jogos pequenos de Patty & Shu',
+      navGames: 'Jogos',
+      h1: 'Jogos pequenos, feitos à mão',
+      intro1: 'Obrigado por visitar o Game Center da CuckooParrot, de Patty e Shu Miyao Andrade. É uma salinha de jogos para jogar no browser, sem instalar nada: abrir, jogar um bocadinho e seguir a vida.',
+      intro2: 'A sala vai crescendo, um jogo de cada vez. Os que já estão abertos e os que ainda estão na oficina estão todos aqui em baixo.',
+      badgeNow: 'Jogar agora', badgeBuild: 'Em construção', badgeProd: 'Em produção',
+      g1title: 'Correio da Lua <small>Moon Post · da Patty</small>',
+      g1desc: 'És a carteira da noite. Cada nível é um envelope: desenha da estrela&nbsp;1, por ordem, desviando-te das nuvens, e entrega os sonhos antes de amanhecer.',
+      g1m1: 'desenho', g1m2: '25–40 seg por nível', g1m3: 'progresso guardado',
+      g1play: '▶ Jogar Correio da Lua',
+      g2title: 'O Dia em que o Presidente Vem <small>do Shu · a caminho</small>',
+      g2desc: 'Estende a linha de comboio pelo interior, liga as vilas que o mapa esqueceu e prepara tudo para o dia em que o Presidente fizer a viagem. Três anos, umas eleições pelo meio.',
+      g2m1: 'gestão', g2m2: 'hexágonos', g2m3: '±30 min',
+      g2play: 'Ainda na oficina',
+      g3title: 'O próximo da Patty <small>da Patty · já a mexer</small>',
+      g3desc: 'O Correio da Lua mal abriu e ela já está no seguinte. O que é? Ainda não dizemos. Este lugar fica guardado para ele.',
+      g3m1: 'em produção', g3m2: 'segredo, por agora',
+      g3play: 'Em breve',
+      services: 'Jogos pequenos para o browser, feitos por Patty e Shu Miyao Andrade.',
+      contacts: 'CONTACTOS'
+    }
+  };
+
+  function setLang(lang) {
+    if (!I18N[lang]) lang = 'en';
+    document.documentElement.lang = lang;
+    document.title = I18N[lang].title;
+    document.querySelectorAll('[data-i18n]').forEach(function (el) {
+      var key = el.getAttribute('data-i18n');
+      if (I18N[lang][key] != null) el.innerHTML = I18N[lang][key];
+    });
+    document.getElementById('lang-en').setAttribute('aria-pressed', lang === 'en');
+    document.getElementById('lang-pt').setAttribute('aria-pressed', lang === 'pt');
+    try { localStorage.setItem('cp-game-center-lang', lang); } catch (e) {}
+  }
+  document.getElementById('lang-en').addEventListener('click', function () { setLang('en'); });
+  document.getElementById('lang-pt').addEventListener('click', function () { setLang('pt'); });
+
+  // English by default; only a remembered explicit choice overrides it.
+  var saved = null;
+  try { saved = localStorage.getItem('cp-game-center-lang'); } catch (e) {}
+  setLang(saved === 'pt' ? 'pt' : 'en');
+</script>
 </body>
 </html>
