@@ -101,6 +101,8 @@
     padding:6px 11px;
   }
   .badge.now{background:var(--yellow);color:var(--maroon)}
+  .badge.pick{background:var(--maroon);color:var(--yellow)}
+  .cabinet.featured{border:2px solid var(--maroon)}
   .badge.soon{background:var(--maroon);color:var(--yellow)}
   .body{padding:24px 26px 28px;display:flex;flex-direction:column;gap:12px;flex:1}
   .body h2{margin:0;font-weight:400;font-size:27px;line-height:1.25;color:var(--heading)}
@@ -185,6 +187,59 @@
       Ver README.md nesta pasta para a checklist completa.
     -->
 
+
+    <!-- Jogo em destaque: Caos no Galinheiro -->
+    <article class="cabinet featured">
+      <div class="screen">
+        <span class="badge pick" data-i18n="badgePick">★ Our pick</span>
+        <svg viewBox="0 0 480 300" role="img" aria-label="Chickens flying into a pit, with TNT and a fox nearby">
+          <rect width="480" height="300" fill="#f7e3ac"/>
+          <circle cx="58" cy="48" r="26" fill="#F9B213"/>
+          <path d="M0 226 Q140 198 280 218 T480 210 L480 300 L0 300 Z" fill="#c98f3d"/>
+          <ellipse cx="322" cy="252" rx="104" ry="30" fill="#5b3a22"/>
+          <ellipse cx="322" cy="246" rx="92" ry="24" fill="#33200f"/>
+          <path d="M52 210 L52 150 L112 118 L172 150 L172 210 Z" fill="#a33b2a"/>
+          <path d="M40 152 L112 110 L184 152 L172 162 L112 128 L52 162 Z" fill="#6D121E"/>
+          <rect x="94" y="168" width="36" height="42" fill="#33200f"/>
+          <ellipse cx="238" cy="128" rx="30" ry="24" fill="#fff8e6"/>
+          <circle cx="264" cy="112" r="13" fill="#fff8e6"/>
+          <path d="M275 110 l16 5 -16 7z" fill="#F9B213"/>
+          <path d="M256 100 q4 -12 12 -8 q-2 8 -6 12z" fill="#d63a2a"/>
+          <circle cx="267" cy="110" r="2.6" fill="#33200f"/>
+          <path d="M212 118 q-20 -14 -30 -4 q14 14 30 12z" fill="#efe3c8"/>
+          <ellipse cx="330" cy="196" rx="26" ry="20" fill="#fff8e6"/>
+          <circle cx="352" cy="182" r="11" fill="#fff8e6"/>
+          <path d="M361 180 l14 4 -14 6z" fill="#F9B213"/>
+          <path d="M340 172 q14 -8 22 2 l-4 8 q-10 -6 -18 -10z" fill="#d63a2a"/>
+          <circle cx="354" cy="180" r="2.4" fill="#33200f"/>
+          <ellipse cx="150" cy="238" rx="24" ry="18" fill="#fff8e6"/>
+          <circle cx="170" cy="226" r="10" fill="#fff8e6"/>
+          <path d="M178 224 l13 4 -13 6z" fill="#F9B213"/>
+          <circle cx="172" cy="224" r="2.2" fill="#33200f"/>
+          <g transform="rotate(14 414 150)">
+            <rect x="392" y="128" width="44" height="40" rx="5" fill="#d63a2a"/>
+            <text x="414" y="154" text-anchor="middle" font-size="15" font-weight="800" fill="#fff8e6" font-family="Arial,sans-serif">TNT</text>
+            <path d="M414 128 q2 -14 14 -18" fill="none" stroke="#33200f" stroke-width="3"/>
+            <circle cx="432" cy="108" r="4" fill="#F9B213"/>
+          </g>
+          <ellipse cx="428" cy="248" rx="30" ry="16" fill="#e07b2a"/>
+          <circle cx="452" cy="236" r="12" fill="#e07b2a"/>
+          <path d="M444 226 l-4 -14 12 8z M458 226 l4 -14 6 12z" fill="#e07b2a"/>
+          <path d="M462 240 l16 4 -15 7z" fill="#fff8e6"/>
+          <path d="M400 244 q-26 -4 -34 12 q20 8 36 -2z" fill="#e07b2a"/>
+          <circle cx="454" cy="234" r="2.4" fill="#33200f"/>
+          <ellipse cx="286" cy="238" rx="10" ry="13" fill="#fff8e6"/>
+          <ellipse cx="356" cy="244" rx="10" ry="13" fill="#fff8e6"/>
+        </svg>
+      </div>
+      <div class="body">
+        <h2 data-i18n="g0title">Caos no Galinheiro <small>Chicken Chaos · our pick</small></h2>
+        <p data-i18n="g0desc">No clock and no end: grab the runaway chickens, throw them into the pit, stack them up and blow the pile sky-high with TNT. Mind the fox — and at 2,000 points you can adopt a dog.</p>
+        <div class="meta"><span data-i18n="g0m1">endless</span><span data-i18n="g0m2">grab &amp; throw</span><span data-i18n="g0m3">dog at 2,000 pts</span></div>
+        <a class="play" href="https://game-center.cuckooparrot.com/caos-no-galinheiro-pacote/" data-i18n="g0play">▶ Play Chicken Chaos</a>
+      </div>
+    </article>
+
     <!-- Jogo 1: Correio da Lua (Patrícia) -->
     <article class="cabinet">
       <div class="screen">
@@ -261,29 +316,6 @@
       </div>
     </article>
 
-    <!-- Jogo 3: próximo da Patrícia (em produção) -->
-    <article class="cabinet">
-      <div class="screen">
-        <span class="badge soon" data-i18n="badgeProd">In production</span>
-        <svg viewBox="0 0 480 300" role="img" aria-label="Uma máquina de jogos vazia à espera do próximo jogo">
-          <rect width="480" height="300" fill="#F9B213"/>
-          <g fill="none" stroke="#6D121E" stroke-width="3" stroke-dasharray="8 8" opacity=".8">
-            <rect x="176" y="52" width="128" height="196" rx="10"/>
-            <rect x="196" y="74" width="88" height="76" rx="6"/>
-          </g>
-          <circle cx="216" cy="196" r="11" fill="none" stroke="#6D121E" stroke-width="3"/>
-          <circle cx="264" cy="196" r="11" fill="#6D121E"/>
-          <text x="240" y="128" text-anchor="middle" font-size="46" fill="#6D121E" font-family="Georgia,serif" font-style="italic">?</text>
-          <path d="M120 266 h240" stroke="#6D121E" stroke-width="3" stroke-linecap="round" opacity=".45"/>
-        </svg>
-      </div>
-      <div class="body">
-        <h2 data-i18n="g3title">Patty’s next one <small>by Patty · already moving</small></h2>
-        <p data-i18n="g3desc">Correio da Lua has barely opened and she is already on the next one. What is it? We are not saying yet. This spot is saved for it.</p>
-        <div class="meta"><span data-i18n="g3m1">in production</span><span data-i18n="g3m2">a secret, for now</span></div>
-        <span class="play disabled" aria-disabled="true" data-i18n="g3play">Coming soon</span>
-      </div>
-    </article>
   </main>
 
 </div>
@@ -313,7 +345,12 @@
       h1: 'Small games, made by hand',
       intro1: 'Thank you for visiting the CuckooParrot Game Center, by Patty and Shu Miyao Andrade. It is a little arcade of browser games with nothing to install: open one, play a bit, and get on with your day.',
       intro2: 'The arcade keeps growing, one game at a time. Everything below is either open now or still in the workshop.',
-      badgeNow: 'Play now', badgeBuild: 'In the workshop', badgeProd: 'In production',
+      badgePick: '★ Our pick',
+      g0title: 'Caos no Galinheiro <small>Chicken Chaos · our pick</small>',
+      g0desc: 'No clock and no end: grab the runaway chickens, throw them into the pit, stack them up and blow the pile sky-high with TNT. Mind the fox — and at 2,000 points you can adopt a dog.',
+      g0m1: 'endless', g0m2: 'grab &amp; throw', g0m3: 'dog at 2,000 pts',
+      g0play: '▶ Play Chicken Chaos',
+      badgeNow: 'Play now', badgeBuild: 'In the workshop',
       g1title: 'Correio da Lua <small>Moon Post · by Patty</small>',
       g1desc: 'You are the night postwoman. Each level is an envelope: draw from star&nbsp;1, in order, dodging the clouds, and deliver the dreams before dawn.',
       g1m1: 'drawing', g1m2: '25–40 sec per level', g1m3: 'progress saved',
@@ -322,10 +359,6 @@
       g2desc: 'Extend the railway into the interior, connect the towns the map forgot, and get everything ready for the day the President makes the trip. Three years, with elections along the way.',
       g2m1: 'management', g2m2: 'hexagons', g2m3: 'about 30 min',
       g2play: 'Still in the workshop',
-      g3title: 'Patty’s next one <small>by Patty · already moving</small>',
-      g3desc: 'Correio da Lua has barely opened and she is already on the next one. What is it? We are not saying yet. This spot is saved for it.',
-      g3m1: 'in production', g3m2: 'a secret, for now',
-      g3play: 'Coming soon',
       services: 'Small browser games by Patty and Shu Miyao Andrade.',
       contacts: 'CONTACTS'
     },
@@ -335,7 +368,12 @@
       h1: 'Jogos pequenos, feitos à mão',
       intro1: 'Obrigado por visitar o Game Center da CuckooParrot, de Patty e Shu Miyao Andrade. É uma salinha de jogos para jogar no browser, sem instalar nada: abrir, jogar um bocadinho e seguir a vida.',
       intro2: 'A sala vai crescendo, um jogo de cada vez. Os que já estão abertos e os que ainda estão na oficina estão todos aqui em baixo.',
-      badgeNow: 'Jogar agora', badgeBuild: 'Em construção', badgeProd: 'Em produção',
+      badgePick: '★ O nosso favorito',
+      g0title: 'Caos no Galinheiro <small>Chicken Chaos · o nosso favorito</small>',
+      g0desc: 'Sem relógio e sem fim: agarra as galinhas em fuga, atira-as para dentro do poço, empilha e faz a pilha voar com TNT. Cuidado com a raposa — e aos 2.000 pontos podes adotar um cão.',
+      g0m1: 'sem fim', g0m2: 'agarrar e atirar', g0m3: 'cão aos 2.000 pontos',
+      g0play: '▶ Jogar Caos no Galinheiro',
+      badgeNow: 'Jogar agora', badgeBuild: 'Em construção',
       g1title: 'Correio da Lua <small>Moon Post · da Patty</small>',
       g1desc: 'És a carteira da noite. Cada nível é um envelope: desenha da estrela&nbsp;1, por ordem, desviando-te das nuvens, e entrega os sonhos antes de amanhecer.',
       g1m1: 'desenho', g1m2: '25–40 seg por nível', g1m3: 'progresso guardado',
@@ -344,10 +382,6 @@
       g2desc: 'Estende a linha de comboio pelo interior, liga as vilas que o mapa esqueceu e prepara tudo para o dia em que o Presidente fizer a viagem. Três anos, umas eleições pelo meio.',
       g2m1: 'gestão', g2m2: 'hexágonos', g2m3: '±30 min',
       g2play: 'Ainda na oficina',
-      g3title: 'O próximo da Patty <small>da Patty · já a mexer</small>',
-      g3desc: 'O Correio da Lua mal abriu e ela já está no seguinte. O que é? Ainda não dizemos. Este lugar fica guardado para ele.',
-      g3m1: 'em produção', g3m2: 'segredo, por agora',
-      g3play: 'Em breve',
       services: 'Jogos pequenos para o browser, feitos por Patty e Shu Miyao Andrade.',
       contacts: 'CONTACTOS'
     }
