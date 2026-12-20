@@ -1,0 +1,3960 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<meta name="theme-color" content="#0b1533" />
+<meta name="description" content="Correio da Lua — Moon Post: desenha constelações, desvia-te das nuvens e dos OVNIs e entrega sonhos pela noite dentro. Draw constellations, dodge clouds and UFOs, and deliver dreams through the night." />
+<meta name="author" content="Miyao-Andrade" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Correio da Lua — Moon Post" />
+<meta property="og:description" content="Desenha constelações e entrega sonhos pela noite dentro. Draw constellations and deliver dreams through the night." />
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content="Correio da Lua — Moon Post" />
+<meta name="twitter:description" content="Desenha constelações e entrega sonhos pela noite dentro. Draw constellations and deliver dreams through the night." />
+<link rel="icon" href="data:," />
+<title>Correio da Lua — Moon Post</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root{
+    --night:#0b1533; --night2:#16255c; --ink:#f7ecd2; --ink-dim:#c9c2e8;
+    --gold:#ffd166; --gold2:#f4a950; --paper:#f6e8c8; --paper-ink:#3d2c4e;
+    --accent:#ff8fa3; --good:#8ce8c3; --bad:#ff7b7b;
+    --bottom-pad: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+  }
+  html,body{ height:100%; }
+  body{
+    margin:0; background:var(--night); color:var(--ink);
+    font-family: ui-rounded, "Segoe UI", system-ui, -apple-system, sans-serif;
+    overflow:hidden; overscroll-behavior:none;
+    -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;
+  }
+  button{ font:inherit; cursor:pointer; min-height:44px; touch-action:manipulation; }
+  button:focus-visible{ outline:3px solid var(--gold); outline-offset:2px; }
+
+  #app{ height:100dvh; display:flex; flex-direction:column; padding-bottom:var(--bottom-pad);
+    padding-top:env(safe-area-inset-top, 0px);
+    padding-left:env(safe-area-inset-left, 0px);
+    padding-right:env(safe-area-inset-right, 0px);
+    background:
+      radial-gradient(1100px 600px at 85% -10%, #2a3f8f 0%, transparent 60%),
+      radial-gradient(800px 500px at -10% 110%, #1d2f6e 0%, transparent 55%),
+      linear-gradient(180deg, var(--night2), var(--night) 70%);
+  }
+
+  /* ---------- HUD ---------- */
+  #hud{
+    display:flex; align-items:center; gap:.55rem; flex-wrap:wrap;
+    padding:.5rem .7rem .35rem;
+  }
+  .stat{
+    display:flex; flex-direction:column; align-items:center; min-width:64px;
+    background:rgba(247,236,210,.07); border:1.5px dashed rgba(247,236,210,.35);
+    border-radius:14px; padding:.18rem .6rem .3rem; line-height:1.05;
+  }
+  .stat .lab{ font-size:.62rem; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-dim); }
+  .stat .val{ font-family:Georgia,"Times New Roman",serif; font-size:1.35rem; font-weight:700; color:var(--ink); }
+  #statTime .val{ color:var(--gold); }
+  #statTime.danger .val{ color:var(--bad); }
+  #statTime.penalty{ animation:pen .5s ease; }
+  @keyframes pen{ 0%,100%{transform:none} 25%{transform:translateX(-4px) rotate(-1.5deg)} 60%{transform:translateX(4px) rotate(1.5deg)} }
+  #statCombo .val{ color:var(--accent); }
+  #statCoins .val{ color:var(--gold); display:flex; align-items:center; gap:.32rem; }
+  .coinIcon{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:1.15em; height:1.15em; border-radius:50%; font-size:.82em; line-height:1;
+    color:#8a5a10; background:radial-gradient(circle at 35% 30%, #ffe9a8, var(--gold) 55%, var(--gold2));
+    border:2px solid #b97a12; box-shadow:inset 0 0 0 2px rgba(255,255,255,.45);
+  }
+  #statCoins.pulse{ animation:coinPulse .55s ease; }
+  @keyframes coinPulse{ 0%,100%{transform:none} 35%{transform:scale(1.14) rotate(-2deg)} }
+  /* More time: big, in the HUD beside the coins, outside the drawing
+     area so a drawing finger can never hit it by accident. */
+  #btnMoreTime{
+    display:inline-flex; align-items:center; gap:.5rem;
+    min-height:52px; padding:.65rem 1.2rem; border-radius:999px;
+    border:2px solid #1f7a57; background:linear-gradient(180deg,#a9f0d2,var(--good) 55%,#57c795);
+    color:#0d3a28; font-family:Georgia,serif; font-size:1.08rem; font-weight:900;
+    white-space:nowrap; touch-action:manipulation;
+    box-shadow:0 5px 0 #1f7a57, 0 10px 22px rgba(0,0,0,.4);
+  }
+  #btnMoreTime:active:not(:disabled){ transform:translateY(3px); box-shadow:0 2px 0 #1f7a57; }
+  #btnMoreTime:disabled{ opacity:.45; filter:grayscale(.8); cursor:not-allowed;
+    box-shadow:0 3px 0 rgba(0,0,0,.4); }
+  #btnMoreTime .clockIcon{ display:inline-flex; flex:none; }
+  #statTime.bonus{ animation:timeBonus .6s ease; }
+  @keyframes timeBonus{ 0%,100%{transform:none} 35%{transform:scale(1.16) rotate(2deg)} }
+  #timeBonus{
+    position:absolute; left:50%; top:9%; z-index:6; pointer-events:none;
+    transform:translate(-50%,0) rotate(2deg);
+    font-family:Georgia,serif; font-weight:900; font-size:clamp(1.5rem,5vw,2.3rem);
+    color:#0d3a28; background:linear-gradient(180deg,#a9f0d2,var(--good));
+    border:2px solid #1f7a57; border-radius:999px; padding:.25rem 1.2rem;
+    opacity:0; white-space:nowrap; box-shadow:0 12px 28px rgba(0,0,0,.45);
+  }
+  #timeBonus.show{ animation:timeBonusFloat 1.25s ease forwards; }
+  @keyframes timeBonusFloat{ 0%{opacity:0; transform:translate(-50%,14px) rotate(2deg) scale(.75)}
+    18%{opacity:1; transform:translate(-50%,0) rotate(2deg) scale(1.1)}
+    32%{transform:translate(-50%,0) rotate(2deg) scale(1)}
+    78%{opacity:1} 100%{opacity:0; transform:translate(-50%,-30px) rotate(1deg)} }
+  /* Paid level restart: a clear labelled pill in the HUD, outside the
+     drawing area, beside the more-time button. */
+  #btnRestart{
+    display:inline-flex; align-items:center; gap:.45rem;
+    min-height:52px; padding:.65rem 1.1rem; border-radius:999px;
+    border:2px solid #5b3a9e; background:linear-gradient(180deg,#d9c8ff,#a583e8 55%,#7d5cc9);
+    color:#24104d; font-family:Georgia,serif; font-size:1.02rem; font-weight:900;
+    white-space:nowrap; touch-action:manipulation;
+    box-shadow:0 5px 0 #452a7a, 0 10px 22px rgba(0,0,0,.4);
+  }
+  #btnRestart:active:not(:disabled){ transform:translateY(3px); box-shadow:0 2px 0 #452a7a; }
+  #btnRestart:disabled{ opacity:.45; filter:grayscale(.8); cursor:not-allowed;
+    box-shadow:0 3px 0 rgba(0,0,0,.4); }
+  .ghost:disabled{ opacity:.45; filter:grayscale(.8); cursor:not-allowed; }
+  button[hidden]{ display:none !important; }
+  /* Restart confirmation: above everything, timer frozen behind it. */
+  #ovRestartConfirm{ z-index:40; }
+  .confirmCard{ max-width:440px; }
+  .confirmCard h2{ font-size:1.55rem; line-height:1.25; }
+  .confirmBtns{ display:flex; gap:.6rem; justify-content:center; flex-wrap:wrap; }
+  .confirmBtns .big{ font-size:1.08rem; padding:.75rem 1.5rem; }
+  /* +1 coin feedback where the cloud dissipated. */
+  #coinBonus{
+    position:absolute; z-index:6; pointer-events:none;
+    transform:translate(-50%,-130%) rotate(-2deg);
+    font-family:Georgia,serif; font-weight:900; font-size:1.25rem;
+    color:#3a2a10; background:linear-gradient(180deg,#ffe9a8,var(--gold));
+    border:2px solid #b97a12; border-radius:999px; padding:.18rem .85rem;
+    opacity:0; white-space:nowrap; box-shadow:0 10px 24px rgba(0,0,0,.45);
+  }
+  #coinBonus.show{ animation:coinBonusFloat 1.25s ease forwards; }
+  #coinBonus.wide{ font-size:clamp(.92rem,3.6vw,1.08rem); }
+  @keyframes coinBonusFloat{ 0%{opacity:0; transform:translate(-50%,-90%) rotate(-2deg) scale(.7)}
+    18%{opacity:1; transform:translate(-50%,-130%) rotate(-2deg) scale(1.12)}
+    32%{transform:translate(-50%,-130%) rotate(-2deg) scale(1)}
+    78%{opacity:1} 100%{opacity:0; transform:translate(-50%,-210%) rotate(-1deg)} }
+  .spacer{ flex:1; }
+  .ctl{
+    width:44px; height:44px; border-radius:50%; border:1.5px dashed rgba(247,236,210,.5);
+    background:rgba(247,236,210,.08); color:var(--ink); font-size:1.05rem;
+    display:inline-flex; align-items:center; justify-content:center; padding:0;
+  }
+  .ctl:active{ transform:scale(.94); }
+  .lang{
+    display:inline-flex; border:1.5px dashed rgba(247,236,210,.5); border-radius:999px; overflow:hidden;
+  }
+  .lang button{
+    border:0; background:transparent; color:var(--ink-dim); padding:0 .8rem; font-weight:700; font-size:.85rem;
+  }
+  .lang button[aria-pressed="true"]{ background:var(--gold); color:#3a2a10; }
+
+  #timebarWrap{ height:8px; margin:0 .9rem; background:rgba(247,236,210,.14); border-radius:99px; overflow:hidden; }
+  #timebar{ height:100%; width:100%; border-radius:99px;
+    background:repeating-linear-gradient(-55deg, var(--gold) 0 10px, var(--gold2) 10px 20px);
+    transition:width .12s linear; }
+  #timebar.low{ background:repeating-linear-gradient(-55deg, var(--bad) 0 10px, #d94f4f 10px 20px); }
+
+  /* ---------- Stage ---------- */
+  #stage{ flex:1; display:flex; gap:.6rem; padding:.6rem .7rem .7rem; min-height:0; }
+
+  /* Envelope */
+  #envelope{
+    flex:0 0 216px; align-self:flex-start; position:relative;
+    background:
+      linear-gradient(160deg, #fbf0d4, var(--paper) 55%, #ecd9ac);
+    color:var(--paper-ink); border-radius:10px; padding:.85rem .9rem .95rem;
+    transform:rotate(-1.2deg); overflow:hidden;
+    box-shadow:0 14px 30px rgba(0,0,0,.45);
+  }
+  #envelope::before{ /* flap */
+    content:""; position:absolute; inset:0 0 auto 0; height:52px;
+    background:linear-gradient(180deg, rgba(61,44,78,.14), rgba(61,44,78,0));
+    clip-path:polygon(0 0, 100% 0, 50% 100%);
+    border-radius:10px 10px 0 0; pointer-events:none;
+  }
+  #envelope .to{ font-size:.68rem; letter-spacing:.14em; text-transform:uppercase; opacity:.65; margin-top:1.15rem; }
+  #dreamName{ font-family:Georgia,serif; font-size:1.22rem; line-height:1.2; font-weight:700; margin:.05rem 0 .1rem; }
+  #replayBar{ margin-top:.6rem; padding-top:.55rem; border-top:1.5px dashed rgba(61,44,78,.4);
+    font-size:.8rem; font-weight:700; }
+  #replayBar[hidden]{ display:none; }
+  #btnExitReplay{ display:inline-block; margin-top:.35rem; border:1.5px solid #b03a4b;
+    background:transparent; color:#b03a4b; border-radius:999px; padding:.3rem .9rem;
+    font-weight:800; font-size:.82rem; min-height:36px; }
+  #dreamSub{ font-size:.82rem; opacity:.75; margin:0 0 .6rem; }
+  #seq{ display:flex; flex-wrap:wrap; gap:.35rem; }
+  .chip{
+    display:inline-flex; align-items:center; gap:.28rem;
+    border:1.5px solid rgba(61,44,78,.45); border-radius:999px;
+    padding:.16rem .55rem; font-weight:800; font-size:.95rem; background:rgba(255,255,255,.35);
+    transition:all .2s;
+  }
+  .chip .sym{ color:#b97a12; font-size:1rem; }
+  .chip.next{ background:var(--gold); border-color:#b97a12; transform:scale(1.12) rotate(-2deg);
+    box-shadow:0 3px 10px rgba(185,122,18,.45); }
+  .chip.done{ background:#3d2c4e; color:var(--paper); border-color:#3d2c4e; }
+  .chip.done .sym{ color:var(--gold); }
+  #stamp{
+    position:absolute; right:.55rem; top:.5rem; width:56px; height:56px; border-radius:50%;
+    border:3px double #b03a4b; color:#b03a4b; display:flex; align-items:center; justify-content:center;
+    text-align:center; font-size:.52rem; font-weight:900; letter-spacing:.08em; line-height:1.15;
+    transform:rotate(14deg) scale(2.2); opacity:0; pointer-events:none; text-transform:uppercase;
+    background:rgba(255,255,255,.25);
+  }
+  #stamp.show{ animation:stampIn .45s cubic-bezier(.2,2.2,.4,1) forwards; }
+  @keyframes stampIn{ to{ transform:rotate(-12deg) scale(1); opacity:.92; } }
+  #hint{ margin:.65rem 0 0; font-size:.8rem; line-height:1.35; opacity:.8; min-height:2.1em; }
+  #hint.warn{ color:#b03a4b; opacity:1; font-weight:700; }
+
+  /* Canvas */
+  #skyWrap{ flex:1; position:relative; min-width:0; min-height:0;
+    border:1.5px dashed rgba(247,236,210,.3); border-radius:20px; overflow:hidden;
+    background:radial-gradient(700px 420px at 78% 8%, rgba(255,209,102,.13), transparent 55%),
+               linear-gradient(180deg,#101d49,#0a1230 75%);
+  }
+  #sky{ position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; cursor:crosshair;
+    -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+  #floatScore{
+    position:absolute; left:50%; top:16%; transform:translate(-50%,0) rotate(-3deg);
+    font-family:Georgia,serif; font-weight:900; font-size:clamp(1.6rem,5vw,2.6rem); color:var(--gold);
+    text-shadow:0 3px 0 rgba(0,0,0,.35); opacity:0; pointer-events:none; white-space:nowrap;
+  }
+  #floatScore.show{ animation:floatUp 1.5s ease forwards; }
+  @keyframes floatUp{ 0%{opacity:0; transform:translate(-50%,14px) rotate(-3deg) scale(.8)}
+    18%{opacity:1; transform:translate(-50%,0) rotate(-3deg) scale(1.08)}
+    70%{opacity:1} 100%{opacity:0; transform:translate(-50%,-34px) rotate(-1deg)} }
+  #levelBanner{
+    position:absolute; left:50%; top:36%; max-width:92%; text-align:center;
+    transform:translate(-50%,-50%) rotate(-2deg);
+    font-family:Georgia,serif; font-weight:900; font-size:clamp(1.35rem,4.5vw,2.15rem);
+    color:var(--gold); background:rgba(13,22,58,.85);
+    border:2px dashed rgba(255,209,102,.7); border-radius:999px;
+    padding:.55rem 1.5rem; opacity:0; pointer-events:none; white-space:nowrap;
+    box-shadow:0 14px 34px rgba(0,0,0,.45);
+  }
+  #levelBanner.show{ animation:bannerIn 2.6s ease forwards; }
+  #coinReward{
+    position:absolute; left:50%; top:calc(36% + 3.4rem); z-index:4;
+    transform:translate(-50%,0) rotate(2deg);
+    display:flex; align-items:center; gap:.45rem;
+    font-family:Georgia,serif; font-weight:900; font-size:clamp(1.25rem,4vw,1.8rem);
+    color:#3a2a10; background:linear-gradient(180deg,#ffe9a8,var(--gold));
+    border:2px solid #b97a12; border-radius:999px; padding:.35rem 1.15rem;
+    opacity:0; pointer-events:none; white-space:nowrap;
+    box-shadow:0 10px 26px rgba(0,0,0,.45);
+  }
+  #coinReward.show{ animation:coinIn 2.6s ease forwards; }
+  @keyframes coinIn{ 0%{opacity:0; transform:translate(-50%,18px) rotate(2deg) scale(.7)}
+    18%{opacity:1; transform:translate(-50%,0) rotate(2deg) scale(1.12)}
+    30%{transform:translate(-50%,0) rotate(2deg) scale(1)}
+    82%{opacity:1} 100%{opacity:0; transform:translate(-50%,-22px) rotate(1deg)} }
+
+  /* Destroy-UFO actions: big, clear, only while UFOs are on screen.
+     The container lets drawing pass through; only the buttons take taps. */
+  #ufoActions{
+    position:absolute; left:50%; bottom:.8rem; transform:translateX(-50%);
+    display:flex; gap:.55rem; flex-wrap:wrap; justify-content:center;
+    width:max-content; max-width:96%; z-index:6; pointer-events:none;
+  }
+  #ufoActions[hidden]{ display:none; }
+  .destroyBtn{
+    pointer-events:auto; touch-action:manipulation; position:relative;
+    display:inline-flex; align-items:center; gap:.5rem;
+    min-height:56px; padding:.75rem 1.25rem; border-radius:999px;
+    border:2px solid #b03a4b; background:linear-gradient(180deg,#ff8fa3,#e85d75);
+    color:#fff7ea; font-family:Georgia,serif; font-size:1.08rem; font-weight:900;
+    text-shadow:0 1px 2px rgba(90,10,25,.55);
+    box-shadow:0 5px 0 #8e2a3a, 0 12px 26px rgba(0,0,0,.45);
+  }
+  .destroyBtn:active:not(:disabled){ transform:translateY(3px); box-shadow:0 2px 0 #8e2a3a; }
+  .destroyBtn .cost{
+    display:inline-flex; align-items:center; gap:.3rem;
+    background:rgba(58,42,16,.88); color:var(--gold);
+    border-radius:999px; padding:.18rem .65rem; font-size:.98rem; text-shadow:none;
+  }
+  .destroyBtn .freeSeal{
+    position:absolute; top:-.75rem; right:-.4rem; transform:rotate(10deg);
+    background:var(--good); color:#0d3a28; border:2px dashed #0d3a28;
+    border-radius:999px; padding:.12rem .6rem; font-size:.8rem; letter-spacing:.06em;
+    text-shadow:none; box-shadow:0 4px 10px rgba(0,0,0,.35);
+  }
+  .destroyBtn:disabled{
+    opacity:.45; filter:grayscale(.75); cursor:not-allowed;
+    box-shadow:0 3px 0 rgba(0,0,0,.4);
+  }
+  #btnDestroyAll{ background:linear-gradient(180deg,#c39bff,#8b5cf6); border-color:#5b3a9e;
+    box-shadow:0 5px 0 #452a7a, 0 12px 26px rgba(0,0,0,.45); }
+  #btnDestroyAll:active:not(:disabled){ box-shadow:0 2px 0 #452a7a; }
+  @keyframes bannerIn{ 0%{opacity:0; transform:translate(-50%,-50%) rotate(-2deg) scale(.8)}
+    15%{opacity:1; transform:translate(-50%,-50%) rotate(-2deg) scale(1.06)}
+    26%{transform:translate(-50%,-50%) rotate(-2deg) scale(1)}
+    82%{opacity:1} 100%{opacity:0; transform:translate(-50%,-58%) rotate(-1deg) scale(1)} }
+
+  /* ---------- Overlays ---------- */
+  .overlay{
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    padding:1rem; padding-bottom:calc(1rem + var(--bottom-pad));
+    background:rgba(7,12,34,.55); backdrop-filter:blur(2px); z-index:5;
+  }
+  .overlay[hidden]{ display:none; }
+  .card{
+    max-width:520px; width:100%; text-align:center; color:var(--ink);
+    background:linear-gradient(170deg, rgba(28,42,102,.96), rgba(13,22,58,.97));
+    border:2px dashed rgba(255,209,102,.55); border-radius:24px;
+    padding:1.4rem 1.5rem 1.6rem; box-shadow:0 24px 60px rgba(0,0,0,.55);
+    max-height:100%; overflow:auto;
+  }
+  .card h1{ font-family:Georgia,"Times New Roman",serif; font-size:clamp(2.1rem,7vw,3.2rem);
+    margin:.1rem 0 0; color:var(--ink); letter-spacing:.01em; }
+  .card h1 .moon{ color:var(--gold); }
+  .card .sub{ font-family:Georgia,serif; font-style:italic; color:var(--ink-dim); margin:.15rem 0 .9rem; font-size:1.05rem; }
+  .card h2{ font-family:Georgia,serif; font-size:2rem; margin:.2rem 0 .6rem; }
+  .card p{ line-height:1.5; color:var(--ink); margin:.5rem 0; }
+  .howto{ display:flex; justify-content:center; margin:.4rem 0 .2rem; }
+  .big{
+    display:inline-block; border:0; border-radius:999px; padding:.85rem 2.4rem; margin-top:.9rem;
+    background:var(--gold); color:#3a2a10; font-family:Georgia,serif; font-size:1.3rem; font-weight:900;
+    box-shadow:0 6px 0 #b97a12, 0 14px 28px rgba(0,0,0,.4); transform:rotate(-1deg);
+  }
+  .big:active{ transform:translateY(4px) rotate(-1deg); box-shadow:0 2px 0 #b97a12; }
+  .ghost{
+    display:inline-block; border:1.5px dashed rgba(247,236,210,.6); border-radius:999px;
+    padding:.7rem 1.6rem; margin:.9rem .3rem 0; background:transparent; color:var(--ink); font-weight:700;
+  }
+  .finalStats{ display:flex; justify-content:center; gap:.6rem; flex-wrap:wrap; margin:1rem 0 .2rem; }
+  .finalStats .stat{ min-width:96px; padding:.5rem .8rem .6rem; }
+  .finalStats .val{ font-size:1.9rem; }
+  .bestLine{ color:var(--gold); font-weight:700; }
+  .card .lang{ margin-bottom:.4rem; }
+  #saveSummary{ font-family:Georgia,serif; font-weight:700; color:var(--gold);
+    margin:.55rem 0 0; font-size:1rem; }
+  #saveNote{ font-size:.8rem; color:var(--ink-dim); margin:.25rem 0 0; }
+  .startSettings{ display:flex; align-items:center; justify-content:center; gap:.55rem;
+    margin-top:1rem; }
+  .credits{ margin:1rem 0 0; padding-top:.7rem; font-size:.78rem; letter-spacing:.04em;
+    color:var(--ink-dim); border-top:1px dashed rgba(247,236,210,.25); }
+  #ovNewGame{ z-index:40; }
+  #sky:focus-visible{ outline:3px solid var(--gold); outline-offset:-3px; }
+
+  /* ---------- Delivery card: recipient + mastery seals ---------- */
+  #deliveryCard{
+    position:absolute; left:50%; top:calc(36% + 6.9rem); z-index:4;
+    transform:translate(-50%,0) rotate(-1deg);
+    max-width:94%; text-align:center; pointer-events:none; opacity:0;
+    background:linear-gradient(160deg,#fbf0d4,var(--paper) 60%,#ecd9ac);
+    color:var(--paper-ink); border-radius:14px; padding:.55rem 1.1rem .65rem;
+    box-shadow:0 14px 32px rgba(0,0,0,.45);
+  }
+  #deliveryCard.show{ animation:deliveryIn 2.6s ease forwards; }
+  @keyframes deliveryIn{ 0%{opacity:0; transform:translate(-50%,16px) rotate(-1deg) scale(.85)}
+    14%{opacity:1; transform:translate(-50%,0) rotate(-1deg) scale(1.04)}
+    24%{transform:translate(-50%,0) rotate(-1deg) scale(1)}
+    86%{opacity:1} 100%{opacity:0; transform:translate(-50%,-14px) rotate(-.5deg)} }
+  #deliveryDream{ font-family:Georgia,serif; font-weight:700; font-size:1.02rem; line-height:1.25; }
+  #deliveryNote{ font-size:.78rem; font-weight:700; color:#b03a4b; margin-top:.1rem; }
+  .sealRow{ display:flex; justify-content:center; gap:.9rem; margin-top:.45rem; }
+  .sealBadge{ display:flex; flex-direction:column; align-items:center; gap:.18rem;
+    font-size:.66rem; font-weight:800; letter-spacing:.02em; width:64px; }
+  .sealIcon{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:36px; height:36px; border-radius:50%; font-size:1.05rem; line-height:1;
+    border:2px dashed rgba(61,44,78,.45); color:rgba(61,44,78,.4); background:rgba(255,255,255,.3);
+  }
+  .sealBadge.earned .sealIcon{
+    border:2px solid #b97a12; color:#3a2a10;
+    background:radial-gradient(circle at 35% 30%,#ffe9a8,var(--gold) 60%,var(--gold2));
+    box-shadow:0 4px 12px rgba(185,122,18,.5);
+    animation:sealPop .55s cubic-bezier(.2,2.2,.4,1) both;
+  }
+  .sealBadge:not(.earned){ opacity:.55; }
+  .sealIcon svg{ width:23px; height:23px; display:block; }
+  .chip .lockIcon{ display:inline-flex; }
+  .chip .lockIcon svg{ width:13px; height:13px; display:block; }
+  .chip.locked{ border-style:dashed; }
+  @keyframes sealPop{ 0%{transform:scale(2.1) rotate(14deg); opacity:0}
+    60%{transform:scale(.92) rotate(-4deg); opacity:1}
+    100%{transform:scale(1) rotate(-3deg); opacity:1} }
+
+  /* ---------- Dream Album ---------- */
+  #ovAlbum{ z-index:30; }
+  .albumCard{ max-width:800px; }
+  .albumCard h2{ margin-bottom:.1rem; }
+  #albumCount{ font-family:Georgia,serif; font-style:italic; color:var(--gold);
+    margin:.1rem 0 .9rem; font-size:1.05rem; }
+  #albumGrid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(152px,1fr));
+    gap:.85rem; text-align:left; }
+  .stampFrame{
+    display:block; width:100%; height:100%; padding:8px; border:0; text-align:left;
+    background:radial-gradient(circle, transparent 3.4px, var(--paper) 4px);
+    background-size:14px 14px; background-position:-7px -7px;
+    filter:drop-shadow(0 6px 14px rgba(0,0,0,.4));
+  }
+  button.stampFrame{ cursor:pointer; transition:transform .15s ease; }
+  button.stampFrame:hover, button.stampFrame:focus-visible{ transform:rotate(-1.2deg) scale(1.03); }
+  .stampInner{
+    display:flex; flex-direction:column; align-items:center; height:100%;
+    background:linear-gradient(170deg,#1c2a66,#0d163a 75%);
+    color:var(--ink); border-radius:3px; padding:.55rem .55rem .65rem; text-align:center;
+  }
+  .stampInner svg{ width:84px; height:84px; }
+  .stampName{ font-family:Georgia,serif; font-weight:900; font-size:1rem; margin-top:.25rem; }
+  .stampDream{ font-size:.76rem; line-height:1.3; color:var(--ink-dim); margin-top:.12rem; flex:1; }
+  .stampSeals{ display:flex; gap:.4rem; margin-top:.5rem; }
+  .stampSeals .sealIcon{ width:28px; height:28px; font-size:.85rem;
+    border-color:rgba(247,236,210,.4); color:rgba(247,236,210,.35); background:rgba(247,236,210,.06); }
+  .stampSeals .sealIcon.earned{ border:2px solid #b97a12; color:#3a2a10;
+    background:radial-gradient(circle at 35% 30%,#ffe9a8,var(--gold) 60%,var(--gold2)); }
+  .stampMeta{ font-size:.68rem; font-weight:800; letter-spacing:.05em; text-transform:uppercase;
+    color:var(--gold); margin-top:.45rem; }
+  .stampFrame.locked .stampInner{ background:linear-gradient(170deg,#232a4d,#141a36 75%); }
+  .stampFrame.locked .stampName{ color:var(--ink-dim); }
+  .albumNote{ font-size:.85rem; color:var(--ink-dim); margin:.95rem 0 0; line-height:1.45; }
+
+  /* ---------- Contextual coach: one short tip at the right moment ---------- */
+  #coach{
+    position:absolute; left:50%; top:.7rem; z-index:30; transform:translateX(-50%) rotate(-.6deg);
+    width:min(92%,440px); text-align:center; pointer-events:auto;
+    background:linear-gradient(160deg,#fbf0d4,var(--paper) 60%,#ecd9ac);
+    color:var(--paper-ink); border-radius:16px; padding:.7rem 1rem .85rem;
+    box-shadow:0 18px 40px rgba(0,0,0,.55); border:2px dashed rgba(176,58,75,.55);
+    animation:coachIn .35s cubic-bezier(.2,1.6,.4,1);
+  }
+  #coach[hidden]{ display:none; }
+  @keyframes coachIn{ from{ opacity:0; transform:translateX(-50%) translateY(-14px) rotate(-2deg) scale(.92); } }
+  #coachLabel{ font-size:.66rem; font-weight:900; letter-spacing:.14em; text-transform:uppercase; color:#b03a4b; }
+  #coachText{ font-family:Georgia,serif; font-size:1.08rem; font-weight:700; line-height:1.35; margin:.25rem 0 .55rem; }
+  #btnCoachGot{
+    border:0; border-radius:999px; padding:.6rem 1.9rem; background:var(--gold); color:#3a2a10;
+    font-family:Georgia,serif; font-size:1.05rem; font-weight:900;
+    box-shadow:0 4px 0 #b97a12, 0 10px 20px rgba(0,0,0,.3);
+  }
+  #btnCoachGot:active{ transform:translateY(3px); box-shadow:0 1px 0 #b97a12; }
+  .coachGlow{ animation:coachGlow 1s ease-in-out infinite alternate; position:relative; z-index:7; }
+  @keyframes coachGlow{ from{ box-shadow:0 0 0 2px rgba(255,209,102,.55), 0 0 10px rgba(255,209,102,.35); }
+    to{ box-shadow:0 0 0 4px rgba(255,209,102,.95), 0 0 24px rgba(255,209,102,.75); } }
+  /* Low timer: a gentle breathing pulse, never aggressive */
+  #statTime.danger{ animation:timerPulse 1.15s ease-in-out infinite alternate; }
+  @keyframes timerPulse{ from{ transform:scale(1); } to{ transform:scale(1.07); } }
+  #deliveryThanks{ font-family:Georgia,serif; font-style:italic; font-size:.92rem; margin-top:.3rem; }
+  /* Delivery sequence staggers: score, banner, coins, card + seals */
+  #levelBanner.show{ animation-delay:.25s; animation-duration:2.2s; }
+  #coinReward.show{ animation-delay:.7s; animation-duration:1.9s; }
+  #deliveryCard.show{ animation-delay:1s; animation-duration:1.55s; }
+
+  /* Portrait / narrow: envelope becomes a top strip */
+  @media (max-width:680px), (orientation:portrait) and (max-width:900px){
+    #stage{ flex-direction:column; }
+    #envelope{ flex:none; width:100%; padding:.55rem .8rem .65rem; transform:rotate(-.6deg); }
+    #envelope::before{ height:26px; }
+    #envelope .to{ margin-top:.45rem; display:inline; }
+    #dreamName{ display:inline; font-size:1.02rem; margin-left:.35rem; }
+    #albumGrid{ grid-template-columns:repeat(auto-fill,minmax(138px,1fr)); gap:.7rem; }
+    #deliveryCard{ top:calc(34% + 6.4rem); padding:.45rem .8rem .55rem; }
+    .sealBadge{ width:58px; }
+    #dreamSub{ display:none; }
+    #seq{ margin-top:.45rem; }
+    #hint{ margin-top:.4rem; min-height:0; font-size:.78rem; }
+    #stamp{ width:48px; height:48px; }
+    .stat{ min-width:56px; }
+    .stat .val{ font-size:1.15rem; }
+    /* Start / pause / final cards cover the whole screen on phones so
+       title, instructions and the main button always fit without scrolling. */
+    .overlay{ position:fixed; inset:0; z-index:20; padding:.7rem;
+      padding-bottom:calc(.7rem + var(--bottom-pad)); }
+    .card{ padding:1rem 1.1rem 1.15rem; max-height:100%; }
+    .card h1{ font-size:1.85rem; }
+    .card .sub{ margin-bottom:.25rem; font-size:.95rem; }
+    .card p{ font-size:.88rem; line-height:1.34; }
+    .howto svg{ width:190px; height:auto; }
+    .big{ margin-top:.65rem; padding:.75rem 2.1rem; }
+    /* Compact HUD: stats on one row, more-time beside the small
+       controls, paid restart full-width below — three rows total. */
+    #hud{ gap:.45rem; }
+    .stat{ min-width:50px; padding:.15rem .35rem .25rem; }
+    .stat .lab{ font-size:.56rem; }
+    #btnMoreTime{ order:1; flex:1 1 148px; justify-content:center; font-size:1rem; padding:.6rem .6rem; }
+    #hud .lang{ order:2; }
+    .lang button{ padding:0 .6rem; }
+    #hud #btnSound{ order:3; }
+    #hud #btnPause{ order:4; }
+    #btnRestart{ order:5; flex:1 1 100%; justify-content:center; font-size:1rem; padding:.6rem .8rem; }
+    .spacer{ display:none; }
+    #ufoActions{ bottom:.55rem; width:96%; }
+    .destroyBtn{ flex:1 1 auto; justify-content:center; font-size:1rem; padding:.7rem .8rem; }
+  }
+  @media (orientation:landscape) and (max-height:520px){
+    #hud{ padding-top:.3rem; padding-bottom:.15rem; gap:.4rem; }
+    .stat{ min-width:52px; padding:.08rem .4rem .16rem; }
+    .stat .val{ font-size:1.05rem; }
+    #btnMoreTime,#btnRestart{ min-height:44px; padding:.4rem .9rem; font-size:.95rem; }
+    .ctl{ width:40px; height:40px; }
+    #stage{ padding-top:.4rem; padding-bottom:.45rem; }
+    #envelope{ flex-basis:188px; padding:.6rem .75rem .7rem; }
+    #envelope .to{ margin-top:.7rem; }
+    #hint{ min-height:0; }
+    .card{ padding:.9rem 1.2rem 1rem; }
+    .card h1{ font-size:1.9rem; }
+    .howto svg{ width:210px; height:auto; }
+    .card p{ font-size:.9rem; }
+    .big{ margin-top:.6rem; padding:.65rem 2rem; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    #floatScore.show, #stamp.show, #statTime.penalty, #levelBanner.show,
+    #coinReward.show, #statCoins.pulse, #deliveryCard.show,
+    #timeBonus.show, #statTime.bonus, #coinBonus.show{ animation-duration:.01s; animation-delay:0s; }
+    #coach{ animation:none; } .coachGlow{ animation:none; outline:3px solid var(--gold); }
+    #statTime.danger{ animation:none; }
+    .sealBadge.earned .sealIcon{ animation:none; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header id="hud" aria-label="HUD">
+    <div class="stat"><span class="lab" data-i="level">Nível</span><span class="val" id="vLevel">1</span></div>
+    <div class="stat" id="statTime"><span class="lab" data-i="time">Tempo</span><span class="val" id="vTime">60</span></div>
+    <div class="stat"><span class="lab" data-i="score">Pontos</span><span class="val" id="vScore">0</span></div>
+    <div class="stat"><span class="lab" data-i="delivered">Cartas</span><span class="val" id="vDelivered">0</span></div>
+    <div class="stat" id="statCombo"><span class="lab" data-i="combo">Combo</span><span class="val" id="vCombo">×1</span></div>
+    <div class="stat" id="statCoins"><span class="lab" data-i="coins">Moedas</span><span class="val"><span class="coinIcon" aria-hidden="true">☾</span><span id="vCoins">0</span></span></div>
+    <button id="btnMoreTime" type="button" disabled></button>
+    <button id="btnRestart" type="button" disabled>↻ Reiniciar nível · −15 moedas</button>
+    <div class="spacer"></div>
+    <div class="lang" role="group" aria-label="Idioma / Language">
+      <button id="langPt" aria-pressed="true">PT</button>
+      <button id="langEn" aria-pressed="false">EN</button>
+    </div>
+    <button class="ctl" id="btnSound" aria-label="Som ligado" aria-pressed="true">♪</button>
+    <button class="ctl" id="btnPause" aria-label="Pausa">❚❚</button>
+  </header>
+  <div id="timebarWrap"><div id="timebar"></div></div>
+
+  <main id="stage">
+    <aside id="envelope" aria-live="polite">
+      <div id="stamp">Entregue<br>✦</div>
+      <div class="to" data-i="to">Sonho para</div>
+      <div id="dreamName">—</div>
+      <p id="dreamSub" data-i="dreamSub">Liga as estrelas por esta ordem:</p>
+      <div id="seq"></div>
+      <p id="hint"></p>
+      <div id="replayBar" hidden>
+        <span id="replayLabel"></span><br>
+        <button id="btnExitReplay" type="button">Voltar ao álbum</button>
+      </div>
+    </aside>
+
+    <section id="skyWrap">
+      <canvas id="sky" tabindex="0" aria-label="Céu do jogo: desenha um traço a ligar as estrelas por ordem, evitando as nuvens. Toca duas vezes numa nuvem para a dissipar e ganhar uma moeda. A partir do nível 4 pode passar uma estrela cadente bónus: faz o traço passar por ela ou toca-lhe na cabeça para ganhares 5 moedas. Se aparecerem OVNIs, toca em cada um três vezes. Nos níveis da Nave-Mãe, a última estrela fica bloqueada: elimina os OVNIs pequenos e toca na Nave-Mãe quando o escudo cair."></canvas>
+      <div id="floatScore"></div>
+      <div id="timeBonus" aria-live="polite"></div>
+      <div id="coinBonus" aria-live="polite"></div>
+      <div id="levelBanner" aria-live="polite"></div>
+      <div id="coinReward" aria-live="polite"></div>
+      <div id="deliveryCard" aria-live="polite">
+        <div id="deliveryDream"></div>
+        <div id="deliveryThanks"></div>
+        <div id="deliveryNote"></div>
+        <div class="sealRow" id="deliverySeals"></div>
+      </div>
+      <div id="coach" hidden role="dialog" aria-live="polite" aria-labelledby="coachText">
+        <div id="coachLabel"></div>
+        <p id="coachText"></p>
+        <button id="btnCoachGot" type="button">Entendi</button>
+      </div>
+      <div id="ufoActions" hidden>
+        <button class="destroyBtn" id="btnDestroyOne" type="button"></button>
+        <button class="destroyBtn" id="btnDestroyAll" type="button" hidden></button>
+      </div>
+
+      <!-- Start -->
+      <div class="overlay" id="ovStart">
+        <div class="card">
+          <h1 id="titleMain">Correio da <span class="moon">Lua</span></h1>
+          <p class="sub" id="titleSub">Moon Post — entrega sonhos pela noite dentro</p>
+          <div class="howto" aria-hidden="true">
+            <svg width="300" height="118" viewBox="0 0 300 118" fill="none">
+              <path d="M38 88 C 90 30, 120 96, 168 44 S 240 26, 262 40" stroke="#f7ecd2" stroke-width="3" stroke-dasharray="7 7" stroke-linecap="round"/>
+              <g font-family="Georgia,serif" font-weight="bold" font-size="15" text-anchor="middle">
+                <path d="M38 70 l5.5 12 13 1.6 -9.6 8.9 2.6 12.8 -11.5-6.4 -11.5 6.4 2.6-12.8 -9.6-8.9 13-1.6z" fill="#ffd166"/>
+                <text x="38" y="96" fill="#3a2a10">1</text>
+                <path d="M128 72 l5.5 12 13 1.6 -9.6 8.9 2.6 12.8 -11.5-6.4 -11.5 6.4 2.6-12.8 -9.6-8.9 13-1.6z" fill="#ffd166"/>
+                <text x="128" y="98" fill="#3a2a10">2</text>
+                <path d="M262 22 l5.5 12 13 1.6 -9.6 8.9 2.6 12.8 -11.5-6.4 -11.5 6.4 2.6-12.8 -9.6-8.9 13-1.6z" fill="#ffd166"/>
+                <text x="262" y="48" fill="#3a2a10">3</text>
+              </g>
+              <g stroke="#c9c2e8" stroke-width="2.5" fill="rgba(201,194,232,.25)">
+                <ellipse cx="205" cy="88" rx="34" ry="15"/>
+                <ellipse cx="188" cy="78" rx="20" ry="13"/>
+                <ellipse cx="224" cy="78" rx="18" ry="12"/>
+              </g>
+              <path d="M196 82 l18 14 M214 82 l-18 14" stroke="#ff7b7b" stroke-width="3.5" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <p id="howText">És a carteira da noite. Cada nível é um envelope: desenha da estrela <b>1</b>, por ordem, desviando-te das nuvens — tens <b>40 a 25 segundos</b>. Passar nunca faz voltar atrás; falhar repete só esse nível. O resto aprendes a jogar: a Lua dá-te uma dica no momento certo. ✦</p>
+          <button class="big" id="btnPlay">Jogar</button><br>
+          <button class="ghost" id="btnNewGame" type="button" hidden>Novo jogo</button>
+          <button class="ghost" id="btnAlbumStart">✉ Álbum de Sonhos</button>
+          <button class="ghost" id="btnReviewStart">☾ Rever tutorial</button>
+          <p id="saveSummary" hidden></p>
+          <p id="saveNote">O progresso fica guardado neste navegador.</p>
+          <div class="startSettings">
+            <div class="lang" role="group" aria-label="Idioma / Language">
+              <button id="langPtStart" type="button" aria-pressed="true">PT</button>
+              <button id="langEnStart" type="button" aria-pressed="false">EN</button>
+            </div>
+            <button class="ctl" id="btnSoundStart" type="button" aria-label="Som ligado" aria-pressed="true">♪</button>
+          </div>
+          <p class="credits">Correio da Lua · Moon Post — Miyao-Andrade</p>
+        </div>
+      </div>
+
+      <!-- Pause -->
+      <div class="overlay" id="ovPause" hidden>
+        <div class="card">
+          <h2 data-i="paused">Em pausa</h2>
+          <p data-i="pausedSub">A Lua espera por ti. ☾</p>
+          <p id="pauseInfo"></p>
+          <button class="big" id="btnResume">Continuar</button><br>
+          <button class="ghost" id="btnRestart2">Reiniciar nível</button>
+          <button class="ghost" id="btnRestartFrom1">Recomeçar do nível 1</button>
+          <button class="ghost" id="btnAlbumPause">✉ Álbum de Sonhos</button>
+          <button class="ghost" id="btnReviewPause">☾ Rever tutorial</button>
+          <button class="ghost" id="btnHomePause" type="button">Ecrã inicial</button>
+        </div>
+      </div>
+
+      <!-- Level failed: retry only this level, earlier levels stay done -->
+      <div class="overlay" id="ovFail" hidden>
+        <div class="card">
+          <h2 id="failTitle">Tenta outra vez</h2>
+          <p id="failMsg"></p>
+          <div class="finalStats">
+            <div class="stat"><span class="lab" data-i="level">Nível</span><span class="val" id="fLevel">1</span></div>
+            <div class="stat"><span class="lab" data-i="score">Pontos</span><span class="val" id="fScore">0</span></div>
+            <div class="stat"><span class="lab" data-i="bestLevel">Melhor nível</span><span class="val" id="fBestLevel">1</span></div>
+            <div class="stat"><span class="lab" data-i="best">Melhor pontuação</span><span class="val" id="fBest">0</span></div>
+            <div class="stat"><span class="lab" data-i="coins">Moedas</span><span class="val"><span class="coinIcon" aria-hidden="true">☾</span> <span id="fCoins">0</span></span></div>
+          </div>
+          <button class="big" id="btnRetry">Repetir nível</button><br>
+          <button class="ghost" id="btnFromStart">Recomeçar do nível 1</button>
+          <button class="ghost" id="btnAlbumFail">✉ Álbum de Sonhos</button>
+        </div>
+      </div>
+
+      <!-- Paid restart confirmation: the timer is frozen behind this -->
+      <div class="overlay" id="ovRestartConfirm" hidden>
+        <div class="card confirmCard" role="alertdialog" aria-modal="true" aria-labelledby="restartConfirmTitle">
+          <h2 id="restartConfirmTitle">Reiniciar este nível por 15 moedas?</h2>
+          <p id="restartConfirmBody"></p>
+          <div class="confirmBtns">
+            <button class="ghost" id="btnRestartCancel" type="button">Cancelar</button>
+            <button class="big" id="btnRestartConfirm" type="button">Reiniciar · −15 moedas</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- New game confirmation: erasing progress is never one tap -->
+      <div class="overlay" id="ovNewGame" hidden>
+        <div class="card confirmCard" role="alertdialog" aria-modal="true" aria-labelledby="newGameTitle" aria-describedby="newGameBody">
+          <h2 id="newGameTitle">Começar um novo jogo?</h2>
+          <p id="newGameBody"></p>
+          <div class="confirmBtns">
+            <button class="ghost" id="btnNewGameCancel" type="button">Cancelar</button>
+            <button class="big" id="btnNewGameConfirm" type="button">Novo jogo</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dream Album: collectible stamps, tap one to replay it -->
+      <div class="overlay" id="ovAlbum" hidden>
+        <div class="card albumCard" role="dialog" aria-modal="true" aria-labelledby="albumTitle">
+          <h2 id="albumTitle">Álbum de Sonhos</h2>
+          <p id="albumCount"></p>
+          <div id="albumGrid"></div>
+          <p class="albumNote" id="albumNote"></p>
+          <button class="big" id="btnAlbumClose">Fechar</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+"use strict";
+/* ================= Correio da Lua / Moon Post — versão pública ================= */
+var $ = function(id){ return document.getElementById(id); };
+var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------- i18n ---------- */
+var I18N = {
+  pt: {
+    time:"Tempo", score:"Pontos", delivered:"Cartas", combo:"Combo", level:"Nível", coins:"Moedas",
+    best:"Melhor pontuação", bestLevel:"Melhor nível",
+    to:"Sonho para", dreamSub:"Liga as estrelas por esta ordem:",
+    title:'Correio da <span class="moon">Lua</span>',
+    sub:"Moon Post — entrega sonhos pela noite dentro",
+    how:'És a carteira da noite. Cada nível é um envelope: desenha da estrela <b>1</b>, por ordem, desviando-te das nuvens — tens <b>40 a 25 segundos</b>. Passar nunca faz voltar atrás; falhar repete só esse nível. O resto aprendes a jogar: a Lua dá-te uma dica no momento certo. ✦',
+    play:"Jogar", resume:"Continuar", restartLevel:"Reiniciar nível",
+    restartFrom1:"Recomeçar do nível 1", retryLevel:"Repetir nível {n} · grátis",
+    restartLevelCost:"Reiniciar nível · −15 moedas",
+    restartConfirmTitle:"Reiniciar este nível por 15 moedas?",
+    restartConfirmBody:"Recomeças este envelope do início: temporizador, caminho, nuvens e OVNIs repostos. O saldo passa a {coins} moedas e a penalização não é reembolsada, mesmo se falhares depois. Conta como gasto para o selo «sem gastar moedas».",
+    restartConfirmBtn:"Reiniciar · −15 moedas", cancel:"Cancelar",
+    hintRestartPaid:"Nível reiniciado · −15 moedas",
+    hintCloudTap:"Isso! Toca outra vez na nuvem para a dissipar.",
+    hintCloudGone:"Nuvem dissipada! +1 moeda ✦",
+    coinPlusOne:"+1 moeda",
+    paused:"Em pausa", pausedSub:"A Lua espera por ti. ☾",
+    pauseInfo:"Nível {n} · ☾ {coins} moedas · Melhor nível {bestLevel} · Melhor pontuação {bestScore}",
+    failTitle:"Tenta outra vez",
+    failMsg:"O tempo acabou no nível {n}. Os níveis anteriores estão guardados: recomeças só este nível, com {score} pontos.",
+    levelDone:"Nível {n} concluído! ✦",
+    hintLevelDone:"Sonho entregue! A seguir, o nível {next}.",
+    stamp:"Entregue",
+    hintStart:"Começa na estrela 1 e não largues o traço.",
+    hintDraw:"Isso… segue a ordem do envelope.",
+    hintCloud:"Nuvem! Traço quebrado: −2s e combo perdido.",
+    hintWrong:"Essa ainda não — segue a ordem.",
+    hintReleased:"O traço desfez-se. Começa outra vez na estrela 1.",
+    hintUfo:"Toca no OVNI 3×!",
+    hintUfos:"Toca em cada OVNI 3×!",
+    hintUfo2:"Isso! Mais 2 toques no OVNI!",
+    hintUfo1:"Mais 1 toque e ele foge!",
+    hintUfoDown:"OVNI afugentado! Caminho restaurado, +2s ✦",
+    hintUfoDownCap:"OVNI afugentado! Caminho restaurado ✦",
+    hintUfoFled:"O OVNI fugiu!",
+    hintUfoStole:"O OVNI apagou a última estrela!",
+    hintResume:"Continua o traço a partir da ponta luminosa.",
+    destroyUfo:"Destruir OVNI", destroyAll:"Destruir todos", free:"GRÁTIS",
+    moreTime:"+10s · 5 moedas", moreTimeAria:"Mais tempo: mais 10 segundos por 5 moedas",
+    coinCost:"{n} moedas", coinReward:"+{n} moedas",
+    hintUfoDestroyed:"OVNI destruído! Caminho restaurado ✦",
+    hintUfosDestroyed:"Todos os OVNIs destruídos! Caminho restaurado ✦",
+    soundOn:"Som ligado", soundOff:"Som desligado", pause:"Pausa",
+    album:"Álbum de Sonhos", close:"Fechar",
+    albumCount:"{dreams} de {total} sonhos · {seals} de {maxSeals} selos de mestria",
+    albumNote:"Toca num selo desbloqueado para repetir esse sonho e melhorar os selos. Repetir não altera a tua progressão, não dá prémio de moedas e não gasta as tuas moedas. Um novo jogo repõe níveis e moedas, mas o álbum fica guardado neste navegador.",
+    lockedDream:"Sonho por descobrir",
+    replayHint:"Nível {n} · repetir ↺",
+    sealPass:"Entregue", sealNoCloud:"Sem nuvens", sealNoSpend:"Sem moedas",
+    newStamp:"Novo selo no álbum! ✦", stampSaved:"Selo guardado no álbum ✦",
+    replaySaved:"Repetição: selos atualizados, sem prémio de moedas",
+    replayLabel:"↺ Repetição · nível {n} — sem prémio nem gasto das tuas moedas",
+    backToAlbum:"Voltar ao álbum",
+    coachLabel:"Dica da Lua ☾", gotIt:"Entendi", reviewTutorial:"☾ Rever tutorial",
+    coachDraw:"Desenha da estrela 1 para a 2, por ordem — sem largar o traço.",
+    coachCloud:"Toca 2× numa nuvem para a dissipar: +1 moeda. Não arrastes o caminho para dentro dela.",
+    coachUfo:"Um OVNI quer apagar o teu caminho! Toca nele 3× ou destrói-o grátis desta vez.",
+    coachCoins:"Ganhaste moedas lunares! Compram tempo, destroem OVNIs ou reiniciam o nível.",
+    coachAlbum:"O sonho ficou guardado no Álbum de Sonhos, com os teus selos de mestria.",
+    coachShooting:"Faz o teu caminho passar pela estrela cadente para ganhares 5 moedas.",
+    hintShootingCaught:"Estrela cadente! +5 moedas",
+    bossWarning:"A Nave-Mãe roubou o envelope!",
+    coachBoss:"A Nave-Mãe roubou o envelope! A última estrela está bloqueada. Elimina os OVNIs pequenos e, quando o escudo cair, toca na Nave-Mãe 5 vezes.",
+    hintBossShield:"Escudo ligado! Elimina os OVNIs pequenos — 3 toques cada.",
+    hintBossDropping:"O escudo está a cair… prepara-te!",
+    hintBossVuln:"Escudo desligado! Toca na Nave-Mãe — faltam {left}!",
+    hintBossShieldBack:"O escudo voltou! Elimina os OVNIs pequenos.",
+    hintBossLocked:"Última estrela bloqueada! Derrota a Nave-Mãe primeiro.",
+    hintBossDown:"Envelope libertado! Termina a constelação!",
+    bossSeal:"Nave-Mãe",
+    bossVault:"Cofre da Nave-Mãe: +{n} moedas ✦",
+    continueLevel:"Continuar · nível {n}", newGame:"Novo jogo",
+    newGameTitle:"Começar um novo jogo?",
+    newGameBody:"Apaga o nível, os pontos e as moedas da partida atual e recomeça no nível 1. O Álbum de Sonhos, os selos e os melhores resultados ficam guardados.",
+    saveNote:"O progresso fica guardado neste navegador.",
+    saveSummary:"Nível {n} · {score} pontos · ☾ {coins} moedas · {dreams}/{total} sonhos",
+    home:"Ecrã inicial"
+  },
+  en: {
+    time:"Time", score:"Score", delivered:"Letters", combo:"Combo", level:"Level", coins:"Coins",
+    best:"Best score", bestLevel:"Best level",
+    to:"A dream for", dreamSub:"Connect the stars in this order:",
+    title:'Moon <span class="moon">Post</span>',
+    sub:"Correio da Lua — delivering dreams through the night",
+    how:'You are the night postwoman. Each level is one envelope: draw from star <b>1</b>, in order, steering clear of the clouds — you have <b>40 down to 25 seconds</b>. Clearing a level never sends you back; failing repeats only that level. The rest you learn by playing: the Moon gives you a tip at just the right moment. ✦',
+    play:"Play", resume:"Resume", restartLevel:"Restart level",
+    restartFrom1:"Restart from level 1", retryLevel:"Retry level {n} · free",
+    restartLevelCost:"Restart level · −15 coins",
+    restartConfirmTitle:"Restart this level for 15 coins?",
+    restartConfirmBody:"You start this envelope over: timer, line, clouds and UFOs reset. Your balance becomes {coins} coins and the penalty is not refunded, even if you fail afterwards. It counts as spending for the “no coins spent” seal.",
+    restartConfirmBtn:"Restart · −15 coins", cancel:"Cancel",
+    hintRestartPaid:"Level restarted · −15 coins",
+    hintCloudTap:"That's it! Tap the cloud again to dissipate it.",
+    hintCloudGone:"Cloud dissipated! +1 coin ✦",
+    coinPlusOne:"+1 coin",
+    paused:"Paused", pausedSub:"The Moon is waiting for you. ☾",
+    pauseInfo:"Level {n} · ☾ {coins} coins · Best level {bestLevel} · Best score {bestScore}",
+    failTitle:"Try again",
+    failMsg:"Time ran out on level {n}. Your earlier levels are safe: you restart only this level, with {score} points.",
+    levelDone:"Level {n} complete! ✦",
+    hintLevelDone:"Dream delivered! Next up: level {next}.",
+    stamp:"Delivered",
+    hintStart:"Start on star 1 and don't lift your line.",
+    hintDraw:"That's it… follow the envelope's order.",
+    hintCloud:"Cloud! Line broken: −2s and combo lost.",
+    hintWrong:"Not that one yet — follow the order.",
+    hintReleased:"The line faded. Start again on star 1.",
+    hintUfo:"Tap the UFO 3×!",
+    hintUfos:"Tap each UFO 3×!",
+    hintUfo2:"That's it! 2 more taps on the UFO!",
+    hintUfo1:"One more tap and it flees!",
+    hintUfoDown:"UFO chased off! Line restored, +2s ✦",
+    hintUfoDownCap:"UFO chased off! Line restored ✦",
+    hintUfoFled:"The UFO got away!",
+    hintUfoStole:"The UFO erased the last star!",
+    hintResume:"Continue your line from the glowing tip.",
+    destroyUfo:"Destroy UFO", destroyAll:"Destroy all", free:"FREE",
+    moreTime:"+10s · 5 coins", moreTimeAria:"More time: plus 10 seconds for 5 coins",
+    coinCost:"{n} coins", coinReward:"+{n} coins",
+    hintUfoDestroyed:"UFO destroyed! Line restored ✦",
+    hintUfosDestroyed:"All UFOs destroyed! Line restored ✦",
+    soundOn:"Sound on", soundOff:"Sound off", pause:"Pause",
+    album:"Dream Album", close:"Close",
+    albumCount:"{dreams} of {total} dreams · {seals} of {maxSeals} mastery seals",
+    albumNote:"Tap an unlocked stamp to replay that dream and improve its seals. Replaying does not change your progress, pays no coin prize and spends none of your coins. A new game resets levels and coins, but the album is kept in this browser.",
+    lockedDream:"A dream yet to discover",
+    replayHint:"Level {n} · replay ↺",
+    sealPass:"Delivered", sealNoCloud:"No clouds", sealNoSpend:"No coins spent",
+    newStamp:"New stamp in the album! ✦", stampSaved:"Stamp kept in the album ✦",
+    replaySaved:"Replay: seals updated, no coin prize",
+    replayLabel:"↺ Replay · level {n} — no prize, none of your coins spent",
+    backToAlbum:"Back to the album",
+    coachLabel:"A tip from the Moon ☾", gotIt:"Got it", reviewTutorial:"☾ Review tutorial",
+    coachDraw:"Draw from star 1 to star 2, in order — without lifting your line.",
+    coachCloud:"Tap a cloud twice to dissipate it: +1 coin. Don't drag your line into it.",
+    coachUfo:"A UFO wants to erase your line! Tap it 3× or destroy it free this time.",
+    coachCoins:"You earned moon coins! They buy time, destroy UFOs or restart the level.",
+    coachAlbum:"The dream is kept in the Dream Album, with your mastery seals.",
+    coachShooting:"Draw your path through the shooting star to earn 5 coins.",
+    hintShootingCaught:"Shooting star! +5 coins",
+    bossWarning:"The Mothership stole the envelope!",
+    coachBoss:"The Mothership stole the envelope! The last star is locked. Clear the little UFOs and, when the shield drops, tap the Mothership 5 times.",
+    hintBossShield:"Shield up! Clear the little UFOs — 3 taps each.",
+    hintBossDropping:"The shield is dropping… get ready!",
+    hintBossVuln:"Shield down! Tap the Mothership — {left} to go!",
+    hintBossShieldBack:"The shield is back! Clear the little UFOs.",
+    hintBossLocked:"Last star locked! Defeat the Mothership first.",
+    hintBossDown:"Envelope freed! Finish the constellation!",
+    bossSeal:"Mothership",
+    bossVault:"Mothership vault: +{n} coins ✦",
+    continueLevel:"Continue · level {n}", newGame:"New game",
+    newGameTitle:"Start a new game?",
+    newGameBody:"This erases the current run's level, score and coins and starts again at level 1. The Dream Album, its seals and your best results are kept.",
+    saveNote:"Your progress is saved in this browser.",
+    saveSummary:"Level {n} · {score} points · ☾ {coins} coins · {dreams}/{total} dreams",
+    home:"Home screen"
+  }
+};
+var lang = "pt";
+function t(k){ return I18N[lang][k]; }
+
+/* ---------- Constellations (template space 0..1) ---------- */
+/* pts: numbered stars in drawing order. detail: extra line-work revealed on delivery. */
+var SHAPES = [
+  { id:"cup",   pt:"a Chávena",  en:"the Teacup",
+    dreamPt:"a chávena que sonha ser barco", dreamEn:"the teacup that dreams of being a boat",
+    pts:[[0.22,0.30],[0.72,0.30],[0.66,0.78],[0.30,0.78]],
+    detail:[[[0.72,0.38],[0.92,0.42],[0.92,0.62],[0.68,0.68]],
+            [[0.38,0.16],[0.34,0.06]],[[0.55,0.16],[0.60,0.05]],
+            [[0.16,0.90],[0.80,0.90]]] },
+  { id:"boat",  pt:"o Barco",    en:"the Boat",
+    dreamPt:"o barco que tem medo do escuro", dreamEn:"the boat that is afraid of the dark",
+    pts:[[0.50,0.10],[0.50,0.62],[0.86,0.62],[0.72,0.86],[0.26,0.86]],
+    detail:[[[0.50,0.14],[0.24,0.58],[0.50,0.58]],
+            [[0.50,0.10],[0.66,0.20],[0.50,0.30]],
+            [[0.12,0.94],[0.30,0.88],[0.48,0.94],[0.66,0.88],[0.86,0.94]]] },
+  { id:"whale", pt:"a Baleia",   en:"the Whale",
+    dreamPt:"a baleia que perdeu o mar", dreamEn:"the whale that lost the sea",
+    pts:[[0.12,0.28],[0.38,0.42],[0.72,0.40],[0.90,0.58],[0.62,0.78],[0.28,0.72]],
+    detail:[[[0.12,0.28],[0.06,0.52],[0.24,0.56]],
+            [[0.80,0.56],[0.80,0.57]],
+            [[0.50,0.28],[0.46,0.16]],[[0.58,0.28],[0.62,0.15]],
+            [[0.14,0.90],[0.32,0.84],[0.50,0.90],[0.68,0.84],[0.86,0.90]]] },
+  { id:"cat",   pt:"o Gato",     en:"the Cat",
+    dreamPt:"o gato que guarda os sonhos da casa", dreamEn:"the cat who guards the dreams of the house",
+    pts:[[0.26,0.14],[0.74,0.14],[0.86,0.46],[0.68,0.84],[0.32,0.84],[0.14,0.46]],
+    detail:[[[0.26,0.14],[0.40,0.34]],[[0.74,0.14],[0.60,0.34]],
+            [[0.36,0.52],[0.37,0.53]],[[0.63,0.52],[0.64,0.53]],
+            [[0.44,0.66],[0.50,0.70],[0.56,0.66]],
+            [[0.20,0.62],[0.04,0.58]],[[0.20,0.70],[0.05,0.74]],
+            [[0.80,0.62],[0.96,0.58]],[[0.80,0.70],[0.95,0.74]]] },
+  { id:"fox",   pt:"a Raposa",   en:"the Fox",
+    dreamPt:"a raposa que não consegue dormir", dreamEn:"the fox who cannot sleep",
+    pts:[[0.20,0.10],[0.80,0.10],[0.88,0.40],[0.66,0.68],[0.50,0.92],[0.34,0.68],[0.12,0.40]],
+    detail:[[[0.20,0.10],[0.36,0.36]],[[0.80,0.10],[0.64,0.36]],
+            [[0.34,0.48],[0.35,0.49]],[[0.65,0.48],[0.66,0.49]],
+            [[0.50,0.92],[0.50,0.80]],
+            [[0.34,0.68],[0.50,0.80],[0.66,0.68]]] },
+  { id:"house", pt:"a Casa",    en:"the House",
+    dreamPt:"a casa que espera uma carta", dreamEn:"the house waiting for a letter",
+    pts:[[0.50,0.12],[0.84,0.42],[0.78,0.86],[0.22,0.86],[0.16,0.42]],
+    detail:[[[0.42,0.86],[0.42,0.62],[0.58,0.62],[0.58,0.86]],
+            [[0.68,0.28],[0.68,0.12],[0.78,0.12]],
+            [[0.30,0.56],[0.36,0.56]],[[0.64,0.56],[0.70,0.56]]] },
+  { id:"fish",  pt:"o Peixe",   en:"the Fish",
+    dreamPt:"o peixe que quer ver as estrelas", dreamEn:"the fish that wants to see the stars",
+    pts:[[0.88,0.50],[0.60,0.22],[0.18,0.18],[0.32,0.50],[0.18,0.82],[0.60,0.78]],
+    detail:[[[0.72,0.42],[0.73,0.43]],
+            [[0.62,0.30],[0.56,0.50],[0.62,0.70]],
+            [[0.44,0.62],[0.36,0.78],[0.52,0.74]]] },
+  { id:"crown", pt:"a Coroa",   en:"the Crown",
+    dreamPt:"a coroa de um rei pequenino", dreamEn:"the crown of a very small king",
+    pts:[[0.16,0.78],[0.16,0.30],[0.33,0.55],[0.50,0.18],[0.67,0.55],[0.84,0.30],[0.84,0.78]],
+    detail:[[[0.16,0.88],[0.84,0.88]],
+            [[0.33,0.68],[0.34,0.69]],[[0.50,0.66],[0.51,0.67]],[[0.67,0.68],[0.68,0.69]],
+            [[0.16,0.20],[0.17,0.21]],[[0.50,0.08],[0.51,0.09]],[[0.84,0.20],[0.85,0.21]]] },
+  { id:"key",   pt:"a Chave",   en:"the Key",
+    dreamPt:"a chave da porta dos sonhos", dreamEn:"the key to the door of dreams",
+    pts:[[0.30,0.14],[0.50,0.24],[0.44,0.44],[0.26,0.46],[0.58,0.66],[0.82,0.80]],
+    detail:[[[0.31,0.24],[0.41,0.29],[0.38,0.38],[0.29,0.37],[0.31,0.24]],
+            [[0.64,0.66],[0.56,0.80]],[[0.78,0.75],[0.70,0.90]]] },
+  { id:"tree",  pt:"a Árvore",  en:"the Tree",
+    dreamPt:"a árvore que sonha com a primavera", dreamEn:"the tree dreaming of spring",
+    pts:[[0.50,0.10],[0.78,0.28],[0.72,0.56],[0.50,0.64],[0.28,0.56],[0.22,0.28]],
+    detail:[[[0.44,0.62],[0.44,0.88]],[[0.56,0.62],[0.56,0.88]],
+            [[0.38,0.36],[0.39,0.37]],[[0.60,0.30],[0.61,0.31]],[[0.52,0.48],[0.53,0.49]],
+            [[0.16,0.92],[0.84,0.92]]] },
+  { id:"bird",  pt:"o Pássaro", en:"the Bird",
+    dreamPt:"o pássaro que leva cartas ao vento", dreamEn:"the bird that carries letters on the wind",
+    pts:[[0.14,0.62],[0.38,0.40],[0.62,0.30],[0.88,0.40],[0.66,0.56],[0.40,0.72]],
+    detail:[[[0.14,0.62],[0.08,0.44]],[[0.14,0.62],[0.24,0.78]],
+            [[0.44,0.48],[0.58,0.62],[0.42,0.64]],
+            [[0.68,0.40],[0.69,0.41]],
+            [[0.46,0.72],[0.44,0.86]],[[0.56,0.70],[0.58,0.84]]] },
+  { id:"lighthouse", pt:"o Farol", en:"the Lighthouse",
+    dreamPt:"o farol que não quer dormir", dreamEn:"the lighthouse that refuses to sleep",
+    pts:[[0.50,0.05],[0.62,0.18],[0.66,0.86],[0.34,0.86],[0.38,0.18]],
+    detail:[[[0.41,0.36],[0.59,0.36]],[[0.39,0.58],[0.61,0.58]],
+            [[0.46,0.86],[0.46,0.72],[0.54,0.72],[0.54,0.86]],
+            [[0.62,0.14],[0.90,0.04]],[[0.62,0.20],[0.92,0.26]],
+            [[0.38,0.14],[0.10,0.04]],[[0.38,0.20],[0.08,0.26]],
+            [[0.10,0.93],[0.28,0.87],[0.46,0.93],[0.64,0.87],[0.88,0.93]]] },
+  { id:"umbrella", pt:"o Guarda-chuva", en:"the Umbrella",
+    dreamPt:"o guarda-chuva que sonha com o sol", dreamEn:"the umbrella dreaming of sunshine",
+    pts:[[0.12,0.52],[0.30,0.24],[0.50,0.14],[0.70,0.24],[0.88,0.52]],
+    detail:[[[0.12,0.52],[0.24,0.44],[0.36,0.52],[0.50,0.44],[0.64,0.52],[0.76,0.44],[0.88,0.52]],
+            [[0.50,0.14],[0.50,0.78],[0.62,0.86],[0.70,0.78]],
+            [[0.24,0.66],[0.25,0.67]],[[0.78,0.68],[0.79,0.69]],[[0.34,0.82],[0.35,0.83]]] }
+];
+var SYMBOLS = ["★","☾","●","◆","▲","♥","✦"];
+/* A short thank-you from each dream's recipient, shown on delivery */
+var THANKS = {
+  cup:{pt:"«Obrigada! Já me sinto a navegar.»",en:"\u201cThank you! I can feel myself sailing already.\u201d"},
+  boat:{pt:"«Obrigado… agora o escuro já não assusta.»",en:"\u201cThank you\u2026 the dark isn't scary any more.\u201d"},
+  whale:{pt:"«Ouço o mar outra vez. Obrigada!»",en:"\u201cI can hear the sea again. Thank you!\u201d"},
+  cat:{pt:"«Miau. Os sonhos da casa estão a salvo.»",en:"\u201cMiaow. The house's dreams are safe.\u201d"},
+  fox:{pt:"«Finalmente… vou dormir. Obrigada.»",en:"\u201cAt last\u2026 I can sleep. Thank you.\u201d"},
+  house:{pt:"«A carta chegou! Obrigada, carteira.»",en:"\u201cThe letter arrived! Thank you, postwoman.\u201d"},
+  fish:{pt:"«Vi as estrelas! Obrigado!»",en:"\u201cI saw the stars! Thank you!\u201d"},
+  crown:{pt:"«Um decreto real: obrigado!»",en:"\u201cA royal decree: thank you!\u201d"},
+  key:{pt:"«A porta dos sonhos abriu-se. Obrigada!»",en:"\u201cThe door of dreams opened. Thank you!\u201d"},
+  tree:{pt:"«Sinto a primavera a chegar. Obrigada.»",en:"\u201cI can feel spring coming. Thank you.\u201d"},
+  bird:{pt:"«Levo o teu obrigado no vento!»",en:"\u201cI'll carry your thanks on the wind!\u201d"},
+  lighthouse:{pt:"«Posso descansar um bocadinho. Obrigado.»",en:"\u201cI can rest a little now. Thank you.\u201d"},
+  umbrella:{pt:"«Que venha o sol! Obrigado.»",en:"\u201cLet the sunshine come! Thank you.\u201d"}
+};
+
+/* ---------- State ---------- */
+var G = {
+  mode:"start",            /* start | playing | reveal | paused | failed */
+  level:1, levelTime:40, timeLeft:40, score:0, delivered:0, combo:0,
+  checkpoint:{level:1, score:0, coins:0, freeDestroyUsed:false, rewarded:{},
+    delivered:0, combo:0, shapeId:null, spent:false}, /* definitive state at the start of the current level */
+  coins:0, freeDestroyUsed:false, rewardedLevels:{}, lastCoinReward:0,
+  bestScore:0, bestLevel:0,        /* best results, saved with the progress */
+  shape:null, stars:[],    /* stars: {x,y (px), n, sym, shakeUntil} */
+  next:0, drawing:false, path:[], pathLen:0, deliveryStart:0,
+  clouds:[], bgStars:[], revealUntil:0, lastShapeId:null,
+  sound:true, hintKey:"hintStart", hintWarn:false,
+  elapsed:0, ufos:[], ufoCount:0, ufoNextAt:5,
+  ufoWave:0, ufoWaveTarget:0, ufoWaveSpawned:0, ufoTimeBonusUsed:0,
+  strokePaused:false, strokeInterrupted:false, resumeGrace:0, activePointer:null,
+  /* Dream Album: id -> {seals:{pass,noCloud,noSpend}, level}; saved in
+     the browser, across new games. levelSeals mirrors the
+     best result per level. attempt tracks this try's cloud/coin use. */
+  album:{}, levelSeals:{}, attempt:{cloud:false, spent:false},
+  lastSeals:null, lastNewDream:false,
+  replay:false, replayLevel:0,
+  confirmPrevMode:"playing", confirmDeliveryElapsed:0,
+  pendingCloudTap:null, cloudTap:{cloud:null, at:0},
+  /* Contextual tutorial: each tip once ever (saved), timer frozen while shown */
+  tutorialSeen:{}, coach:null, coachQueue:[], coachCloud:null, revealExpired:false,
+  revealStart:0, stampSoundPlayed:false, lastEnvTrail:0, lastTrailAt:0,
+  particles:[], rings:[], coinFlies:[],
+  /* Mothership boss (levels 20, 30, 40…): boss is null on normal
+     levels. The golden seal and the +30 vault are once ever per boss
+     level, saved like the album and kept across new games, so neither
+     can be farmed by replaying. */
+  boss:null, bossSeals:{}, bossVaultPaid:{}, lastBossVault:0,
+  /* Bonus shooting star: at most one per attempt, from level 4.
+     meteor is null, "waiting" (first-time tip on screen, not yet
+     launched) or "active" (crossing the sky). meteorAt is the
+     elapsed second it is due, or null when none is planned. */
+  meteor:null, meteorAt:null, meteorDone:false,
+  hasProgress:false        /* a saved run exists: offer Continuar / Novo jogo */
+};
+var W=0, H=0, DPR=1;
+var canvas=$("sky"), ctx=canvas.getContext("2d");
+/* Touch devices get a lighter render path (lower DPR cap, fewer
+   particles, no shadowBlur) so the drawn line keeps up with the finger. */
+var LOW_POWER=!!(window.matchMedia&&window.matchMedia("(pointer: coarse)").matches);
+var cachedRect=null;                 /* canvas rect, refreshed on resize/pointerdown */
+var bgCanvas=document.createElement("canvas"); /* pre-rendered moon + hills */
+
+/* ---------- Permanent save (this browser) ----------
+   Versioned localStorage, sanitised on load: a corrupted or
+   unavailable save simply starts fresh in memory, never crashes.
+   Only definitive state is written — the checkpoint at the start of
+   the current level (level, score, letters, combo, coins, claimed
+   rewards, free-destroy use, envelope), the Dream Album and seals
+   (golden Mothership seal included), best results, tutorial seen,
+   language and mute. Gains and spends inside an attempt become
+   definitive only when the level is cleared (or, for the paid
+   restart penalty, when it is confirmed), so failing, quitting or
+   closing mid-level always returns to the checkpoint. */
+var SAVE_KEY="correio-da-lua.save", SAVE_VERSION=1;
+function cloneJSON(o){ return JSON.parse(JSON.stringify(o)); }
+function storageRead(){
+  try{ return window.localStorage.getItem(SAVE_KEY); }catch(e){ return null; }
+}
+function storageWrite(value){
+  try{ window.localStorage.setItem(SAVE_KEY,value); return true; }
+  catch(e){ return false; }
+}
+function isPlainObj(o){ return !!o&&typeof o==="object"&&!Array.isArray(o); }
+function cleanInt(v,min,max,fallback){
+  v=Math.floor(Number(v));
+  return isFinite(v)?clamp(v,min,max):fallback;
+}
+function cleanBoolMap(o){
+  var out={};
+  if(!isPlainObj(o)) return out;
+  Object.keys(o).forEach(function(k){
+    var n=Number(k);
+    if(o[k]===true&&isFinite(n)&&n>=1&&n<=9999&&Math.floor(n)===n) out[n]=true;
+  });
+  return out;
+}
+function cleanSeals(o){
+  var out={};
+  if(isPlainObj(o)) SEAL_DEFS.forEach(function(d){ if(o[d.key]===true) out[d.key]=true; });
+  return out;
+}
+function cleanAlbum(o){
+  var out={};
+  if(!isPlainObj(o)) return out;
+  SHAPES.forEach(function(shape){
+    var e=o[shape.id];
+    if(!isPlainObj(e)) return;
+    out[shape.id]={seals:cleanSeals(e.seals),
+      level:cleanInt(e.level,1,9999,1)};
+    if(e.bossSeal===true) out[shape.id].bossSeal=true;
+  });
+  return out;
+}
+function cleanLevelSeals(o){
+  var out={};
+  if(!isPlainObj(o)) return out;
+  Object.keys(o).forEach(function(k){
+    var n=Number(k), e=o[k];
+    if(!isPlainObj(e)||!isFinite(n)||n<1||n>9999||Math.floor(n)!==n) return;
+    var known=SHAPES.some(function(s){ return s.id===e.dreamId; });
+    if(!known) return;
+    out[n]={dreamId:e.dreamId, seals:cleanSeals(e.seals)};
+    if(e.bossSeal===true) out[n].bossSeal=true;
+  });
+  return out;
+}
+function cleanTutorial(o){
+  var out={};
+  if(isPlainObj(o)) ["draw","cloud","ufo","coins","album","boss","shooting"]
+    .forEach(function(k){ if(o[k]===true) out[k]=true; });
+  return out;
+}
+function cleanCheckpoint(o){
+  if(!isPlainObj(o)) o={};
+  var level=cleanInt(o.level,1,9999,1);
+  var shapeId=SHAPES.some(function(s){ return s.id===o.shapeId; })?o.shapeId:null;
+  return {
+    level:level,
+    score:cleanInt(o.score,0,999999999,0),
+    coins:cleanInt(o.coins,0,999999,0),
+    freeDestroyUsed:o.freeDestroyUsed===true,
+    rewarded:cleanBoolMap(o.rewarded),
+    delivered:cleanInt(o.delivered,0,9999,level-1),
+    combo:cleanInt(o.combo,0,9999,0),
+    shapeId:shapeId,
+    spent:o.spent===true
+  };
+}
+/* The checkpoint a reload should resume from, right now. During the
+   delivery reveal the level is already cleared, so the definitive
+   checkpoint is the next level; during an album replay it is the
+   main game's checkpoint, never the replay wallet. */
+function definitiveCheckpoint(){
+  if(G.replay&&mainSnapshot) return cleanCheckpoint(mainSnapshot.checkpoint);
+  if(G.mode==="reveal"&&!G.replay) return cleanCheckpoint({
+    level:G.level+1, score:G.score, coins:G.coins,
+    freeDestroyUsed:G.freeDestroyUsed, rewarded:G.rewardedLevels,
+    delivered:G.delivered, combo:G.combo, shapeId:null, spent:false
+  });
+  return cleanCheckpoint(G.checkpoint);
+}
+function buildSaveData(){
+  var cp=definitiveCheckpoint();
+  var inReplay=!!(G.replay&&mainSnapshot);
+  return {
+    version:SAVE_VERSION,
+    started:!!G.hasProgress,
+    lang:lang, sound:!!G.sound,
+    checkpoint:cp,
+    album:cloneJSON(G.album),
+    levelSeals:cloneJSON(G.levelSeals),
+    bossSeals:cloneJSON(inReplay?(mainSnapshot.bossSeals||{}):G.bossSeals),
+    bossVaultPaid:cloneJSON(inReplay?(mainSnapshot.bossVaultPaid||{}):G.bossVaultPaid),
+    bestScore:cleanInt(inReplay?mainSnapshot.bestScore:G.bestScore,0,999999999,0),
+    bestLevel:Math.max(
+      cleanInt(inReplay?mainSnapshot.bestLevel:G.bestLevel,0,9999,0),
+      G.hasProgress?cp.level:0),
+    tutorialSeen:cloneJSON(G.tutorialSeen)
+  };
+}
+function saveGame(){
+  try{ storageWrite(JSON.stringify(buildSaveData())); }catch(e){ /* in-memory only */ }
+}
+function loadSave(){
+  var raw=storageRead();
+  if(!raw) return false;
+  var data=null;
+  try{ data=JSON.parse(raw); }catch(e){ return false; }
+  if(!isPlainObj(data)||data.version!==SAVE_VERSION) return false;
+  lang=(data.lang==="en")?"en":"pt";
+  G.sound=data.sound!==false;
+  G.album=cleanAlbum(data.album);
+  G.levelSeals=cleanLevelSeals(data.levelSeals);
+  G.bossSeals=cleanBoolMap(data.bossSeals);
+  G.bossVaultPaid=cleanBoolMap(data.bossVaultPaid);
+  G.bestScore=cleanInt(data.bestScore,0,999999999,0);
+  G.bestLevel=cleanInt(data.bestLevel,0,9999,0);
+  G.tutorialSeen=cleanTutorial(data.tutorialSeen);
+  G.hasProgress=data.started===true;
+  G.checkpoint=cleanCheckpoint(data.checkpoint);
+  if(G.hasProgress){
+    var cp=G.checkpoint;
+    G.level=cp.level; G.score=cp.score; G.coins=cp.coins;
+    G.freeDestroyUsed=cp.freeDestroyUsed;
+    G.rewardedLevels=Object.assign({},cp.rewarded);
+    G.delivered=cp.delivered; G.combo=cp.combo;
+    if(cp.level>G.bestLevel) G.bestLevel=cp.level;
+  }
+  return true;
+}
+
+/* ---------- Audio (WebAudio, generated) ---------- */
+var AC=null;
+function audio(){
+  if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+  if(AC && AC.state==="suspended") AC.resume();
+  return AC;
+}
+function tone(freq, dur, type, vol, when){
+  if(!G.sound) return; var ac=audio(); if(!ac) return;
+  var t0=ac.currentTime+(when||0);
+  var o=ac.createOscillator(), g=ac.createGain();
+  o.type=type||"sine"; o.frequency.value=freq;
+  g.gain.setValueAtTime(0.0001,t0);
+  g.gain.exponentialRampToValueAtTime(vol||0.12,t0+0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+  o.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0+dur+0.05);
+}
+var PENTA=[523.25,587.33,659.25,783.99,880,1046.5,1174.66];
+function sfxCapture(i){ tone(PENTA[Math.min(i,PENTA.length-1)],0.35,"sine",0.14); tone(PENTA[Math.min(i,PENTA.length-1)]*2,0.2,"sine",0.04); }
+function sfxCloud(){ tone(160,0.35,"triangle",0.16); tone(110,0.45,"sine",0.14,0.05); }
+function sfxWrong(){ tone(220,0.12,"triangle",0.06); }
+function sfxDone(){ [523.25,659.25,783.99,1046.5].forEach(function(f,i){ tone(f,0.5,"sine",0.13,i*0.09); }); }
+function sfxEnd(){ [783.99,659.25,523.25].forEach(function(f,i){ tone(f,0.6,"sine",0.12,i*0.16); }); }
+function sfxUfoWarn(){ tone(880,0.15,"square",0.045); tone(659.25,0.15,"square",0.045,0.17); tone(880,0.15,"square",0.045,0.34); }
+function sfxUfoTap(n){ var f=[659.25,880,1174.66][Math.min(n,3)-1]; tone(f,0.22,"triangle",0.16); tone(f*1.5,0.18,"sine",0.07,0.03); }
+function sfxUfoFlee(){ [1174.66,880,659.25,440].forEach(function(f,i){ tone(f,0.2,"triangle",0.11,i*0.07); }); }
+function sfxTimeBonus(){ tone(1046.5,0.2,"sine",0.12); tone(1318.5,0.22,"sine",0.12,0.07); tone(1567.98,0.34,"sine",0.11,0.14); }
+function sfxCoin(){ tone(1318.5,0.22,"sine",0.12); tone(1760,0.34,"sine",0.1,0.08); }
+function sfxDestroy(){ tone(1567.98,0.16,"square",0.05); tone(783.99,0.3,"triangle",0.14,0.05); tone(392,0.4,"sine",0.1,0.12); }
+function sfxCloudTap(){ tone(659.25,0.16,"sine",0.09); tone(880,0.14,"sine",0.06,0.04); }
+function sfxCloudPop(){ tone(523.25,0.18,"triangle",0.12); tone(1046.5,0.24,"sine",0.12,0.06); tone(1567.98,0.3,"sine",0.1,0.13); }
+function sfxStamp(){ tone(150,0.18,"triangle",0.2); tone(90,0.3,"sine",0.18,0.02); tone(1046.5,0.25,"sine",0.05,0.05); }
+function sfxRestart(){ tone(783.99,0.2,"triangle",0.11); tone(523.25,0.32,"triangle",0.11,0.1); }
+function sfxUfoSteal(){ tone(392,0.3,"sawtooth",0.05); tone(261.63,0.45,"triangle",0.14,0.08); }
+function sfxBossWarn(){ tone(523.25,0.22,"square",0.04); tone(392,0.22,"square",0.04,0.2); tone(523.25,0.3,"square",0.04,0.4); }
+function sfxShield(){ tone(1567.98,0.14,"sine",0.07); tone(1174.66,0.18,"sine",0.05,0.05); }
+function sfxShieldDown(){ [1046.5,783.99,659.25].forEach(function(f,i){ tone(f,0.24,"triangle",0.11,i*0.09); }); }
+function sfxBossTap(n){ var f=440+Math.min(n,20)*36; tone(f,0.2,"triangle",0.16); tone(f*1.5,0.16,"sine",0.07,0.03); }
+function sfxBossDown(){ [659.25,880,1046.5,1318.5].forEach(function(f,i){ tone(f,0.4,"sine",0.12,i*0.1); }); }
+function sfxShootingAppear(){ tone(1567.98,0.3,"sine",0.035); tone(2093,0.36,"sine",0.03,0.09); }
+function sfxShootingCatch(){ tone(1318.5,0.26,"sine",0.08); tone(1760,0.32,"sine",0.075,0.07); tone(2093,0.42,"sine",0.06,0.15); }
+
+/* ---------- Helpers ---------- */
+function rand(a,b){ return a+Math.random()*(b-a); }
+function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
+function dist(x1,y1,x2,y2){ var dx=x2-x1, dy=y2-y1; return Math.sqrt(dx*dx+dy*dy); }
+function starR(){ return clamp(Math.min(W,H)*0.045, 20, 34); }       /* drawn radius */
+function hitR(){ return Math.max(38, starR()*1.55); }                 /* generous touch target */
+
+function setHint(key, warn){
+  G.hintKey=key; G.hintWarn=!!warn;
+  var left=G.boss?Math.max(1,Math.min(BOSS_TAPS_PER_WINDOW-G.boss.tapsWindow,
+    G.boss.maxHealth-G.boss.damage)):0;
+  var h=$("hint"); h.textContent=t(key).replace("{n}",G.level).replace("{next}",G.level+1)
+    .replace("{left}",left);
+  h.className=warn?"warn":"";
+}
+function refreshHUD(){
+  $("vLevel").textContent=G.level;
+  $("vTime").textContent=Math.max(0,Math.ceil(G.timeLeft));
+  $("vScore").textContent=G.score;
+  $("vDelivered").textContent=G.delivered;
+  $("vCombo").textContent="×"+(1+G.combo*0.1).toFixed(1).replace(/\.0$/,"");
+  $("vCoins").textContent=G.coins;
+  updateUfoActions();
+  updateMoreTime();
+  updateRestartButtons();
+  var pct=clamp(G.timeLeft/Math.max(1,G.levelTime)*100,0,100);
+  $("timebar").style.width=pct+"%";
+  $("timebar").className=G.timeLeft<=10?"low":"";
+  var stTime=$("statTime");
+  stTime.className="stat"+(G.timeLeft<=10&&G.mode==="playing"?" danger":"")
+    +(stTime.classList.contains("bonus")?" bonus":"")
+    +(stTime.classList.contains("penalty")?" penalty":"");
+}
+
+/* ---------- Juice: luminous ink particles, capture rings, flying coins ---------- */
+function burst(x,y,n,color,speed,life){
+  if(reducedMotion) n=Math.min(n,3);
+  else if(LOW_POWER||W<700) n=Math.max(1,Math.ceil(n/2));
+  var cap=(LOW_POWER||W<700)?90:170;
+  for(var i=0;i<n&&G.particles.length<cap;i++){
+    var a=Math.random()*Math.PI*2, v=rand(speed*0.25,speed);
+    G.particles.push({x:x,y:y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-18,
+      life:0,max:rand(life*0.6,life),r:rand(1.4,3.2),color:color});
+  }
+}
+function ring(x,y,color){ if(!reducedMotion) G.rings.push({x:x,y:y,t0:performance.now(),color:color}); }
+function updateParticles(dt,now){
+  var pw=0;
+  for(var pi=0;pi<G.particles.length;pi++){
+    var pt=G.particles[pi];
+    pt.life+=dt; pt.x+=pt.vx*dt; pt.y+=pt.vy*dt; pt.vy+=46*dt; pt.vx*=0.985;
+    if(pt.life<pt.max) G.particles[pw++]=pt;
+  }
+  G.particles.length=pw;
+  G.rings=G.rings.filter(function(rg){ return now-rg.t0<520; });
+  G.coinFlies=G.coinFlies.filter(function(cf){
+    if(now-cf.t0>=720){
+      var sc=$("statCoins"); sc.classList.remove("pulse"); void sc.offsetWidth; sc.classList.add("pulse");
+      return false;
+    }
+    return true;
+  });
+}
+function drawParticles(now){
+  G.particles.forEach(function(pt){
+    ctx.globalAlpha=Math.max(0,1-pt.life/pt.max)*0.9;
+    ctx.fillStyle=pt.color;
+    ctx.beginPath(); ctx.arc(pt.x,pt.y,pt.r,0,Math.PI*2); ctx.fill();
+  });
+  ctx.globalAlpha=1;
+  G.rings.forEach(function(rg){
+    var f=(now-rg.t0)/520;
+    ctx.globalAlpha=(1-f)*0.85; ctx.strokeStyle=rg.color; ctx.lineWidth=3*(1-f)+0.6;
+    ctx.beginPath(); ctx.arc(rg.x,rg.y,12+f*44,0,Math.PI*2); ctx.stroke();
+  });
+  ctx.globalAlpha=1;
+  /* a coin arcs from the cloud up to the HUD balance */
+  if(G.coinFlies.length){
+    var cr=cachedRect||canvas.getBoundingClientRect(), hr=$("statCoins").getBoundingClientRect();
+    var tx=clamp(hr.left+hr.width/2-cr.left,16,W-16), ty=clamp(hr.top+hr.height/2-cr.top,14,H-14);
+    G.coinFlies.forEach(function(cf){
+      var f=clamp((now-cf.t0)/720,0,1), e=f<0.5?2*f*f:1-Math.pow(-2*f+2,2)/2;
+      var x=cf.x+(tx-cf.x)*e, y=cf.y+(ty-cf.y)*e-Math.sin(f*Math.PI)*56;
+      ctx.fillStyle="rgba(255,209,102,.30)";
+      ctx.beginPath(); ctx.arc(x,y,19,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle="#ffd166"; ctx.strokeStyle="#b97a12"; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.arc(x,y,13,0,Math.PI*2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle="#8a5a10";
+      ctx.font="900 13px Georgia, serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+      ctx.fillText("☾",x,y+1);
+    });
+  }
+}
+
+/* ---------- Contextual tutorial coach ----------
+   One short tip at the moment it matters, once ever (saved). While a
+   first-time tip is on screen the level timer and the UFO windows are
+   frozen (the main loop only draws), so reading never costs the run.
+   Tips queued during the delivery reveal wait until it finishes. */
+var COACH_TEXT={draw:"coachDraw",cloud:"coachCloud",ufo:"coachUfo",coins:"coachCoins",album:"coachAlbum",boss:"coachBoss",shooting:"coachShooting"};
+var COACH_GLOW={coins:["statCoins","btnMoreTime","btnRestart"],album:["envelope"],ufo:["btnDestroyOne"],boss:["envelope"],shooting:["statCoins"]};
+function queueCoach(key,force){
+  if(!force&&(G.tutorialSeen[key]||G.replay)) return;
+  if(G.coach&&G.coach.key===key) return;
+  if(G.coachQueue.some(function(q){ return q.key===key; })) return;
+  G.coachQueue.push({key:key,force:!!force});
+  maybeShowCoach();
+}
+function maybeShowCoach(){
+  if(G.coach||!G.coachQueue.length) return;
+  var next=G.coachQueue[0];
+  if(G.mode==="reveal"&&!G.revealExpired&&!next.force) return; /* after the delivery */
+  if((G.mode==="start"||G.mode==="paused"||G.mode==="failed")&&!next.force) return;
+  G.coachQueue.shift();
+  G.tutorialSeen[next.key]=true;
+  if(next.key==="boss") $("levelBanner").classList.remove("show");
+  G.coach={key:next.key,shownAt:performance.now(),force:next.force};
+  G.coachCloud=(next.key==="cloud")
+    ?(G.clouds.filter(function(c){ return !c.dissipating; })[0]||null):null;
+  if(G.mode==="playing"&&G.drawing){
+    G.drawing=false; G.activePointer=null;
+    if(G.next>0) G.strokePaused=true;
+  }
+  G.pendingCloudTap=null;
+  renderCoach();
+  refreshHUD(); /* destroy button must exist for the UFO highlight */
+  (COACH_GLOW[next.key]||[]).forEach(function(id){ $(id).classList.add("coachGlow"); });
+  var btn=$("btnCoachGot");
+  if(btn.focus) btn.focus({preventScroll:true});
+}
+function renderCoach(){
+  if(!G.coach) return;
+  /* The boss tip sits below the Mothership's band, so she and the
+     stolen envelope stay visible while it is read. */
+  $("coach").style.top=(G.coach.key==="boss")?(bossBand()+10)+"px":"";
+  $("coachLabel").textContent=t("coachLabel");
+  $("coachText").textContent=t(COACH_TEXT[G.coach.key]);
+  $("btnCoachGot").textContent=t("gotIt");
+  $("coach").hidden=false;
+}
+function dismissCoach(){
+  if(!G.coach) return;
+  var dismissedKey=G.coach.key;
+  var dur=performance.now()-G.coach.shownAt;
+  G.coach=null; G.coachCloud=null;
+  /* a short beat to get the finger ready before she launches */
+  if(dismissedKey==="shooting"&&G.meteor&&G.meteor.phase==="waiting")
+    G.meteor.launchAt=performance.now()+600;
+  $("coach").hidden=true;
+  document.querySelectorAll(".coachGlow").forEach(function(el){ el.classList.remove("coachGlow"); });
+  /* give back the reading time everywhere it could matter */
+  G.deliveryStart+=dur;
+  if(G.mode==="reveal"){ G.revealUntil+=dur; G.revealStart+=dur; }
+  if(G.coachQueue.length){ maybeShowCoach(); return; }
+  if(G.mode==="reveal"&&G.revealExpired){ advanceReveal(); return; }
+  if(G.mode==="playing"&&G.strokePaused&&!activeUfos().length) setHint("hintResume");
+  saveGame(); /* the tip is seen for good */
+  if(dismissedKey==="boss"&&bossActive()&&G.mode==="playing"){
+    var banner=$("levelBanner");
+    banner.textContent=t("bossWarning");
+    banner.classList.remove("show"); void banner.offsetWidth; banner.classList.add("show");
+  }
+  refreshHUD();
+}
+function reviewTutorial(){
+  ["draw","cloud","shooting","ufo","coins","album","boss"].forEach(function(k){ queueCoach(k,true); });
+}
+
+/* ---------- Dream Album & mastery seals ---------- */
+var SEAL_DEFS=[
+  {key:"pass",    glyph:"✉", label:"sealPass"},
+  {key:"noCloud", glyph:"☁", label:"sealNoCloud"},
+  {key:"noSpend", glyph:"☾", label:"sealNoSpend"}
+];
+/* The Mothership's golden seal: a little saucer, drawn not emoji'd. */
+var BOSS_SEAL_SVG='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none">'+
+  '<path d="M7.5 10.5a4.5 4.5 0 0 1 9 0" fill="rgba(140,232,195,.85)" stroke="#2c6e57" stroke-width="1.3"/>'+
+  '<ellipse cx="12" cy="13.5" rx="10" ry="3.6" fill="#8a5a10"/>'+
+  '<circle cx="7" cy="13.5" r="1.15" fill="#ffe9a8"/><circle cx="12" cy="14.3" r="1.15" fill="#ffe9a8"/>'+
+  '<circle cx="17" cy="13.5" r="1.15" fill="#ffe9a8"/></svg>';
+var LOCK_SVG='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none">'+
+  '<path d="M7 11V8a5 5 0 0 1 10 0v3" stroke="#b03a4b" stroke-width="2.6"/>'+
+  '<rect x="4.5" y="11" width="15" height="9.5" rx="2" fill="#b03a4b"/>'+
+  '<circle cx="12" cy="15.7" r="1.9" fill="#f6e8c8"/></svg>';
+function dreamPhrase(shape){ return lang==="pt"?shape.dreamPt:shape.dreamEn; }
+function shapeById(id){
+  for(var i=0;i<SHAPES.length;i++) if(SHAPES[i].id===id) return SHAPES[i];
+  return SHAPES[0];
+}
+function mergeSeals(store, earned){
+  SEAL_DEFS.forEach(function(d){ if(earned[d.key]) store[d.key]=true; });
+}
+/* Record a delivery in the album and as the best result for its level.
+   Seals only ever improve: failing or repeating never erases them. */
+function recordDelivery(earned){
+  var id=G.shape.id, isNew=!G.album[id];
+  if(isNew) G.album[id]={seals:{}, level:G.level};
+  mergeSeals(G.album[id].seals, earned);
+  var ls=G.levelSeals[G.level];
+  if(!ls||ls.dreamId!==id){ ls={dreamId:id, seals:{}}; G.levelSeals[G.level]=ls; }
+  mergeSeals(ls.seals, earned);
+  if(isBossLevel(G.level)){ /* golden Mothership seal, kept for good */
+    G.album[id].bossSeal=true;
+    ls.bossSeal=true;
+    G.bossSeals[G.level]=true;
+  }
+  return isNew;
+}
+function albumTotals(){
+  var dreams=0, seals=0;
+  SHAPES.forEach(function(s){
+    var e=G.album[s.id]; if(!e) return;
+    dreams++;
+    SEAL_DEFS.forEach(function(d){ if(e.seals[d.key]) seals++; });
+  });
+  return {dreams:dreams, seals:seals, total:SHAPES.length, maxSeals:SHAPES.length*3};
+}
+function miniConstellationSVG(shape, locked){
+  var pts=shape.pts.map(function(p){ return (p[0]*100).toFixed(1)+","+(p[1]*100).toFixed(1); }).join(" ");
+  var out='<svg viewBox="0 0 100 100" aria-hidden="true">';
+  if(!locked){
+    shape.detail.forEach(function(line){
+      out+='<polyline points="'+line.map(function(p){
+        return (p[0]*100).toFixed(1)+","+(p[1]*100).toFixed(1); }).join(" ")+
+        '" fill="none" stroke="rgba(247,236,210,.75)" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>';
+    });
+    out+='<polyline points="'+pts+'" fill="none" stroke="#ffd166" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>';
+  }
+  shape.pts.forEach(function(p){
+    out+='<circle cx="'+(p[0]*100).toFixed(1)+'" cy="'+(p[1]*100).toFixed(1)+'" r="'+(locked?2.4:3.2)+
+      '" fill="'+(locked?"rgba(201,194,232,.35)":"#ffe29a")+'"/>';
+  });
+  if(locked) out+='<text x="50" y="60" text-anchor="middle" font-family="Georgia,serif" '+
+    'font-weight="900" font-size="34" fill="rgba(247,236,210,.55)">?</text>';
+  return out+"</svg>";
+}
+function renderAlbum(){
+  var tot=albumTotals();
+  $("albumTitle").textContent=t("album");
+  $("albumCount").textContent=t("albumCount")
+    .replace("{dreams}",tot.dreams).replace("{total}",tot.total)
+    .replace("{seals}",tot.seals).replace("{maxSeals}",tot.maxSeals);
+  $("albumNote").textContent=t("albumNote");
+  $("btnAlbumClose").textContent=t("close");
+  var grid=$("albumGrid"); grid.innerHTML="";
+  SHAPES.forEach(function(shape){
+    var entry=G.album[shape.id], locked=!entry;
+    var frame=document.createElement(locked?"div":"button");
+    frame.className="stampFrame"+(locked?" locked":"");
+    if(!locked){
+      frame.type="button";
+      frame.setAttribute("aria-label",shape[lang]+" — "+dreamPhrase(shape)+". "+
+        t("replayHint").replace("{n}",entry.level));
+      frame.addEventListener("click",function(){ startReplay(shape.id); });
+    }
+    var inner=document.createElement("span"); inner.className="stampInner";
+    inner.innerHTML=miniConstellationSVG(shape,locked);
+    var name=document.createElement("span"); name.className="stampName";
+    name.textContent=locked?t("lockedDream"):shape[lang];
+    inner.appendChild(name);
+    var dream=document.createElement("span"); dream.className="stampDream";
+    dream.textContent=locked?"✦ ✦ ✦":t("to")+" "+dreamPhrase(shape);
+    inner.appendChild(dream);
+    var seals=document.createElement("span"); seals.className="stampSeals";
+    SEAL_DEFS.forEach(function(d){
+      var icon=document.createElement("span");
+      icon.className="sealIcon"+(!locked&&entry.seals[d.key]?" earned":"");
+      icon.textContent=d.glyph; icon.title=t(d.label);
+      seals.appendChild(icon);
+    });
+    if(!locked&&entry.bossSeal){
+      var bossIcon=document.createElement("span");
+      bossIcon.className="sealIcon earned";
+      bossIcon.innerHTML=BOSS_SEAL_SVG; bossIcon.title=t("bossSeal");
+      seals.appendChild(bossIcon);
+    }
+    inner.appendChild(seals);
+    if(!locked){
+      var meta=document.createElement("span"); meta.className="stampMeta";
+      meta.textContent=t("replayHint").replace("{n}",entry.level);
+      inner.appendChild(meta);
+    }
+    frame.appendChild(inner);
+    grid.appendChild(frame);
+  });
+}
+function openAlbum(){ if(G.coach) return; renderAlbum(); $("ovAlbum").hidden=false; $("btnAlbumClose").focus({preventScroll:true}); }
+function closeAlbum(){ $("ovAlbum").hidden=true; }
+function renderDeliveryCard(){
+  if(!G.shape||!G.lastSeals) return;
+  $("deliveryDream").textContent="✉ "+t("to")+" "+dreamPhrase(G.shape);
+  $("deliveryThanks").textContent=(THANKS[G.shape.id]||{})[lang]||"";
+  $("deliveryNote").textContent=(G.lastBossVault>0
+      ?t("bossVault").replace("{n}",G.lastBossVault)+" · ":"")
+    +(G.replay?t("replaySaved"):(G.lastNewDream?t("newStamp"):t("stampSaved")));
+  var row=$("deliverySeals"); row.innerHTML="";
+  SEAL_DEFS.forEach(function(d,i){
+    var badge=document.createElement("span");
+    badge.className="sealBadge"+(G.lastSeals[d.key]?" earned":"");
+    var icon=document.createElement("span"); icon.className="sealIcon";
+    icon.textContent=d.glyph;
+    if(G.lastSeals[d.key]) icon.style.animationDelay=(1.15+i*0.3)+"s";
+    var lab=document.createElement("span"); lab.textContent=t(d.label);
+    badge.appendChild(icon); badge.appendChild(lab);
+    row.appendChild(badge);
+  });
+  if(isBossLevel(G.level)){
+    var bossBadge=document.createElement("span");
+    bossBadge.className="sealBadge earned";
+    var bossIcon=document.createElement("span"); bossIcon.className="sealIcon";
+    bossIcon.innerHTML=BOSS_SEAL_SVG;
+    bossIcon.style.animationDelay="2.05s";
+    var bossLab=document.createElement("span"); bossLab.textContent=t("bossSeal");
+    bossBadge.appendChild(bossIcon); bossBadge.appendChild(bossLab);
+    row.appendChild(bossBadge);
+  }
+}
+function updateReplayBar(){
+  $("replayBar").hidden=!G.replay;
+  if(G.replay){
+    $("replayLabel").textContent=t("replayLabel").replace("{n}",G.replayLevel);
+    $("btnExitReplay").textContent=t("backToAlbum");
+  }
+}
+
+/* ---------- Replay a stamp without touching main progress ----------
+   The whole main game is snapshotted first and restored on exit, so a
+   replay pays no coin prize and spends none of the main balance. */
+var mainSnapshot=null;
+function snapshotMain(){
+  return JSON.parse(JSON.stringify({
+    mode:G.mode, prevMode:G.prevMode||"playing", level:G.level,
+    levelTime:G.levelTime, timeLeft:G.timeLeft, score:G.score,
+    delivered:G.delivered, combo:G.combo, coins:G.coins,
+    freeDestroyUsed:G.freeDestroyUsed, rewardedLevels:G.rewardedLevels,
+    checkpoint:G.checkpoint, shapeId:G.shape?G.shape.id:null,
+    lastShapeId:G.lastShapeId, stars:G.stars, next:G.next,
+    path:G.path, pathLen:G.pathLen, clouds:G.clouds, elapsed:G.elapsed,
+    ufos:G.ufos, ufoCount:G.ufoCount, ufoNextAt:G.ufoNextAt,
+    ufoWave:G.ufoWave, ufoWaveTarget:G.ufoWaveTarget,
+    ufoWaveSpawned:G.ufoWaveSpawned, ufoTimeBonusUsed:G.ufoTimeBonusUsed,
+    hintKey:G.hintKey, hintWarn:G.hintWarn, rot:G.rot, jitter:G.jitter,
+    scaleF:G.scaleF, bestScore:G.bestScore, bestLevel:G.bestLevel,
+    strokePaused:G.strokePaused, strokeInterrupted:G.strokeInterrupted,
+    resumeGrace:G.resumeGrace, attempt:G.attempt,
+    deliveryElapsed:performance.now()-G.deliveryStart,
+    pausedDeliveryElapsed:G.pausedDeliveryElapsed||0,
+    boss:G.boss, bossSeals:G.bossSeals, bossVaultPaid:G.bossVaultPaid,
+    lastBossVault:G.lastBossVault,
+    meteor:G.meteor, meteorAt:G.meteorAt, meteorDone:G.meteorDone
+  }));
+}
+function restoreMain(snap){
+  G.mode=snap.mode; G.prevMode=snap.prevMode; G.level=snap.level;
+  G.levelTime=snap.levelTime; G.timeLeft=snap.timeLeft; G.score=snap.score;
+  G.delivered=snap.delivered; G.combo=snap.combo; G.coins=snap.coins;
+  G.freeDestroyUsed=snap.freeDestroyUsed; G.rewardedLevels=snap.rewardedLevels;
+  G.checkpoint=snap.checkpoint; G.shape=shapeById(snap.shapeId);
+  G.lastShapeId=snap.lastShapeId; G.next=snap.next; G.path=snap.path;
+  G.pathLen=snap.pathLen; G.clouds=snap.clouds; G.elapsed=snap.elapsed;
+  G.ufos=snap.ufos; G.ufoCount=snap.ufoCount; G.ufoNextAt=snap.ufoNextAt;
+  G.ufoWave=snap.ufoWave; G.ufoWaveTarget=snap.ufoWaveTarget;
+  G.ufoWaveSpawned=snap.ufoWaveSpawned; G.ufoTimeBonusUsed=snap.ufoTimeBonusUsed;
+  G.rot=snap.rot; G.jitter=snap.jitter; G.scaleF=snap.scaleF;
+  G.bestScore=snap.bestScore; G.bestLevel=snap.bestLevel;
+  G.strokePaused=snap.strokePaused; G.strokeInterrupted=snap.strokeInterrupted;
+  G.resumeGrace=snap.resumeGrace; G.drawing=false; G.activePointer=null;
+  G.attempt=snap.attempt||{cloud:false, spent:false};
+  G.pendingCloudTap=null; G.cloudTap={cloud:null, at:0};
+  G.deliveryStart=performance.now()-snap.deliveryElapsed;
+  G.pausedDeliveryElapsed=snap.pausedDeliveryElapsed;
+  G.replay=false; G.replayLevel=0; G.lastCoinReward=0;
+  G.boss=snap.boss||null; G.bossSeals=snap.bossSeals||{};
+  G.bossVaultPaid=snap.bossVaultPaid||{}; G.lastBossVault=snap.lastBossVault||0;
+  G.meteor=snap.meteor||null;
+  G.meteorAt=(snap.meteorAt==null?null:snap.meteorAt);
+  G.meteorDone=!!snap.meteorDone;
+  layoutStars(false);
+  $("dreamName").textContent=dreamPhrase(G.shape);
+  $("stamp").className=""; $("stamp").innerHTML=t("stamp")+"<br>✦";
+  $("levelBanner").classList.remove("show");
+  $("coinReward").classList.remove("show");
+  $("deliveryCard").classList.remove("show");
+  renderSeq();
+  setHint(snap.hintKey,snap.hintWarn);
+  updateReplayBar();
+  $("ovStart").hidden=G.mode!=="start";
+  $("ovPause").hidden=G.mode!=="paused";
+  $("ovFail").hidden=G.mode!=="failed";
+  if(G.mode==="paused") renderPauseInfo();
+  if(G.mode==="failed") renderFail();
+  refreshHUD();
+}
+function startReplay(shapeId){
+  var entry=G.album[shapeId];
+  if(!entry||G.replay) return;
+  mainSnapshot=snapshotMain();
+  closeAlbum();
+  G.replay=true; G.replayLevel=entry.level;
+  G.shape=shapeById(shapeId); G.rot=undefined; /* fresh layout for this dream */
+  G.coins=Math.max(G.coins,50); /* replay wallet; main balance is restored */
+  startLevel(entry.level,true);
+  updateReplayBar();
+}
+function exitReplay(){
+  if(!G.replay||!mainSnapshot) return;
+  var snap=mainSnapshot; mainSnapshot=null;
+  restoreMain(snap);
+  saveGame(); /* seals improved in the replay are kept for good */
+  openAlbum();
+}
+
+/* ---------- Layout / resize ---------- */
+function resize(){
+  var oldW=W, oldH=H;
+  var wrap=$("skyWrap"), r=wrap.getBoundingClientRect();
+  /* 1.5 on touch screens: ~44% fewer pixels than 2, still crisp for
+     these bold shapes, and the line stops trailing the finger. */
+  DPR=Math.min(window.devicePixelRatio||1,LOW_POWER?1.5:2);
+  W=Math.max(200,r.width); H=Math.max(200,r.height);
+  canvas.width=Math.round(W*DPR); canvas.height=Math.round(H*DPR);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  cachedRect=canvas.getBoundingClientRect();
+  if(G.meteor&&oldW>0&&oldH>0&&(oldW!==W||oldH!==H)){
+    /* keep a crossing shooting star on its diagonal across a resize */
+    var m=G.meteor, sx=W/oldW, sy=H/oldH;
+    m.x0*=sx; m.x1*=sx; m.x*=sx; m.y0*=sy; m.y1*=sy; m.y*=sy;
+    var mlen=Math.max(1,dist(m.x0,m.y0,m.x1,m.y1));
+    m.ux=(m.x1-m.x0)/mlen; m.uy=(m.y1-m.y0)/mlen;
+  }
+  renderStaticBg();
+  makeBgStars();
+  if(G.shape) layoutStars(false);
+}
+/* Moon, hills and houses never move: render them once per resize and
+   blit the layer each frame instead of repainting (incl. the costly
+   destination-out crescent cut) on every animation frame. */
+function renderStaticBg(){
+  bgCanvas.width=Math.round(W*DPR); bgCanvas.height=Math.round(H*DPR);
+  var b=bgCanvas.getContext("2d");
+  b.setTransform(DPR,0,0,DPR,0,0);
+  b.clearRect(0,0,W,H);
+  var mx=W-52,my=52,mr=26;
+  b.save();
+  b.fillStyle="#ffd166";
+  b.beginPath(); b.arc(mx,my,mr,0,Math.PI*2); b.fill();
+  b.globalCompositeOperation="destination-out";
+  b.beginPath(); b.arc(mx+13,my-8,mr*0.88,0,Math.PI*2); b.fill();
+  b.restore();
+  b.strokeStyle="rgba(255,209,102,.5)"; b.lineWidth=1.5; b.setLineDash([3,5]);
+  b.beginPath(); b.arc(mx,my,mr+9,0,Math.PI*2); b.stroke(); b.setLineDash([]);
+  b.fillStyle="#0d1a44";
+  b.beginPath(); b.moveTo(0,H);
+  for(var x=0;x<=W;x+=24) b.lineTo(x,H-26-Math.sin(x/140)*12-Math.sin(x/47)*4);
+  b.lineTo(W,H); b.closePath(); b.fill();
+  b.fillStyle="rgba(255,209,102,.85)";
+  for(var hx=26;hx<W-20;hx+=86){
+    var hy=H-30-Math.sin(hx/140)*12;
+    b.fillRect(hx,hy,5,6); b.fillRect(hx+13,hy+3,4,5);
+  }
+}
+function makeBgStars(){
+  G.bgStars=[];
+  var n=Math.round(W*H/9000);
+  for(var i=0;i<n;i++) G.bgStars.push({x:Math.random()*W,y:Math.random()*H*0.92,
+    r:rand(0.6,1.9), ph:rand(0,Math.PI*2), sp:rand(0.4,1.4)});
+}
+
+/* Transform template points into canvas px, fitted with margins, slight rotation. */
+function layoutStars(newDelivery){
+  var shape=G.shape; if(!shape) return;
+  if(newDelivery || G.rot===undefined){
+    G.rot=rand(-0.14,0.14);
+    G.jitter=shape.pts.map(function(){ return [rand(-0.02,0.02),rand(-0.02,0.02)]; });
+  }
+  var padX=Math.max(56,W*0.10), padBot=Math.max(64,H*0.13);
+  /* Boss levels reserve a band at the top for the Mothership, so she
+     never covers a target star or the main drawing area. */
+  var padTop=isBossLevel(G.level)?bossBand()+14:Math.max(58,H*0.11);
+  var availW=W-padX*2, availH=H-padTop-padBot;
+  var scale=Math.min(availW,availH)*rand(0.92,1.0);
+  if(!newDelivery && G.scaleF) scale=Math.min(availW,availH)*G.scaleF; else G.scaleF=scale/Math.min(availW,availH);
+  var cx=W/2, cy=padTop+availH/2;
+  var cos=Math.cos(G.rot), sin=Math.sin(G.rot);
+  function xf(p,j){
+    var x=(p[0]-0.5+(j?j[0]:0))*scale, y=(p[1]-0.5+(j?j[1]:0))*scale;
+    return [cx+x*cos-y*sin, cy+x*sin+y*cos];
+  }
+  G.xf=xf;
+  G.stars=shape.pts.map(function(p,i){
+    var q=xf(p,G.jitter[i]);
+    return {x:q[0],y:q[1],n:i+1,sym:SYMBOLS[i],shakeUntil:0};
+  });
+}
+
+/* ---------- Clouds ---------- */
+function makeClouds(){
+  var count=levelConfig(G.level).clouds;
+  var speedBase=(reducedMotion?5:11)+G.level*1.6;
+  G.clouds=[];
+  for(var i=0;i<count;i++){
+    var rx=rand(46,74)*(Math.min(W,H)<420?0.8:1);
+    var c=null;
+    var cloudTop=isBossLevel(G.level)?bossBand()+34:50;
+    for(var tries=0;tries<24;tries++){
+      var x=rand(rx,W-rx), y=rand(cloudTop,H-90);
+      var ok=G.stars.every(function(s){ return dist(x,y,s.x,s.y)>rx+70; });
+      if(ok){ c={x:x,y:y}; break; }
+    }
+    if(!c) c={x:rand(rx,W-rx),y:rand(cloudTop,H-90)};
+    var dir=Math.random()<0.5?-1:1;
+    G.clouds.push({x:c.x,y:c.y,rx:rx,ry:rx*0.42,vx:dir*rand(speedBase,speedBase*1.7),
+      bob:rand(0,Math.PI*2),seed:rand(0,10),dissipating:0,tapFlashUntil:0});
+  }
+}
+function moveClouds(dt,now){
+  /* Dissipated clouds finish their animation, then stay gone for the
+     rest of the attempt: each cloud pays its coin only once. */
+  G.clouds=G.clouds.filter(function(c){ return !c.dissipating||now-c.dissipating<650; });
+  G.clouds.forEach(function(c){
+    if(c.dissipating) return;
+    c.x+=c.vx*dt;
+    c.y+=Math.sin(now/1600+c.bob)*3*dt;
+    if(c.vx>0 && c.x-c.rx>W+10) c.x=-c.rx-10;
+    if(c.vx<0 && c.x+c.rx<-10) c.x=W+c.rx+10;
+    c.y=clamp(c.y,isBossLevel(G.level)?bossBand()+26:40,H-60);
+  });
+}
+function pointInCloud(x,y){
+  for(var i=0;i<G.clouds.length;i++){
+    var c=G.clouds[i];
+    if(c.dissipating) continue;
+    if(Math.abs(x-c.x)>c.rx||Math.abs(y-c.y)>c.ry*1.05) continue;
+    var dx=(x-c.x)/(c.rx*0.92), dy=(y-c.y)/(c.ry*1.05);
+    if(dx*dx+dy*dy<1) return c;
+  }
+  return null;
+}
+/* A deliberate tap gets a slightly kinder target than the drawn line. */
+function cloudAt(x,y){
+  var best=null, bestD=1;
+  G.clouds.forEach(function(c){
+    if(c.dissipating) return;
+    var dx=(x-c.x)/(c.rx*1.02), dy=(y-c.y)/(c.ry*1.3);
+    var d=dx*dx+dy*dy;
+    if(d<1&&d<bestD){ bestD=d; best=c; }
+  });
+  return best;
+}
+/* Two quick deliberate taps dissipate a cloud for +1 coin. The coin is
+   kept only if the level is cleared: failing restores the checkpoint
+   balance and the clouds, so it cannot be farmed. Dissipating never
+   costs the no-cloud seal — only dragging the line into a cloud does. */
+function dissipateCloud(c,now){
+  c.dissipating=now; c.tapFlashUntil=0;
+  G.coins+=1;
+  burst(c.x,c.y,20,"rgba(230,224,255,.95)",95,0.85);
+  burst(c.x,c.y,8,"#ffd166",70,0.7);
+  ring(c.x,c.y,"rgba(255,209,102,.9)");
+  G.coinFlies.push({x:c.x,y:c.y,t0:now});
+  var fb=$("coinBonus");
+  fb.classList.remove("wide");
+  fb.textContent=t("coinPlusOne");
+  fb.style.left=c.x+"px"; fb.style.top=c.y+"px";
+  fb.classList.remove("show"); void fb.offsetWidth; fb.classList.add("show");
+  var sc=$("statCoins"); sc.classList.remove("pulse"); void sc.offsetWidth; sc.classList.add("pulse");
+  if(!activeUfos().length){
+    setHint("hintCloudGone");
+    if(G.strokePaused) setTimeout(function(){
+      if(G.mode==="playing"&&G.strokePaused&&!activeUfos().length&&G.hintKey==="hintCloudGone")
+        setHint("hintResume");
+    },1500);
+  }
+  sfxCloudPop();
+  refreshHUD();
+}
+function registerCloudTap(c,now){
+  if(!c||c.dissipating||G.clouds.indexOf(c)<0) return;
+  if(G.cloudTap.cloud===c&&now-G.cloudTap.at<=550){
+    G.cloudTap={cloud:null, at:0};
+    dissipateCloud(c,now);
+  } else {
+    G.cloudTap={cloud:c, at:now};
+    c.tapFlashUntil=now+550;
+    if(!activeUfos().length) setHint("hintCloudTap");
+    sfxCloudTap();
+  }
+}
+
+/* ---------- Levels ----------
+   One level = one envelope. Clearing it advances for good; running out
+   of time restarts only that level, from its checkpoint. */
+/* ---------- Mothership boss: levels 20, 30, 40… ----------
+   She steals the envelope and locks the last star. Shield up: she
+   releases little UFOs (2 at first on level 20, 3 in the second half
+   and from level 30 on; never more than 3 at once in a boss). No
+   minions left: the shield drops for 8s and 5 taps land before it
+   returns; letting the window expire brings the shield back with a
+   single minion. Health 10 on level 20, 15 on 30, +5 per boss after.
+   Coins still buy time, destroy minions and restart — never the
+   Mothership herself. */
+var BOSS_TAPS_PER_WINDOW=5, BOSS_VULN_SECS=8, BOSS_VAULT=30, BOSS_SCORE=500;
+function isBossLevel(level){ return level>=20&&level%10===0; }
+function bossIndex(level){ return Math.max(0,Math.round(level/10)-2); } /* 20->0, 30->1… */
+function bossHealth(level){ return 10+bossIndex(level)*5; }
+function bossTime(level){ return Math.min(70,50+bossIndex(level)*5); } /* 50s on level 20 */
+function bossBand(){ return clamp(H*0.21,96,150); } /* reserved sky at the top */
+function bossActive(){ return !!(G.boss&&!G.boss.defeated); }
+function bossLocked(){ return bossActive(); } /* last star locked until she flees */
+function levelConfig(level){
+  if(isBossLevel(level)) return {
+    time: bossTime(level),
+    minStars: 4,
+    maxStars: 7,
+    clouds: clamp(2+Math.floor((level-1)/2),2,6),
+    maxSimulUfos: 3,          /* boss cap, even past level 15's four */
+    totalUfos: 99             /* minions come from the boss, not waves */
+  };
+  return {
+    time: Math.max(25, Math.round(40-(level-1)*1.5)),  /* 40s down to 25s */
+    minStars: 4,
+    maxStars: level===1?6:7,
+    clouds: clamp(2+Math.floor((level-1)/2),2,6),
+    maxSimulUfos: level<3?0:(level<=4?1:(level<=6?2:(level<=14?3:4))),
+    totalUfos: level<3?0:Math.round(Math.max(25,40-(level-1)*1.5)/8)
+              +(level<=4?0:(level<=6?2:(level<=14?4:6)))
+  };
+}
+function pickShape(){
+  var cfg=levelConfig(G.level);
+  var pool=SHAPES.filter(function(s){
+    return s.pts.length>=cfg.minStars && s.pts.length<=cfg.maxStars;
+  });
+  var choices=pool.filter(function(s){ return s.id!==G.lastShapeId; });
+  if(!choices.length) choices=pool;
+  /* A dream not yet in the album comes first, so the collection can
+     actually be completed; repeats return once it is full. */
+  var undiscovered=choices.filter(function(s){ return !G.album[s.id]; });
+  if(undiscovered.length){
+    var fresh=undiscovered[Math.floor(Math.random()*undiscovered.length)];
+    G.lastShapeId=fresh.id;
+    return fresh;
+  }
+  if(G.level>=6) /* favour the 7-star constellations late on */
+    choices=choices.concat(choices.filter(function(s){ return s.pts.length===7; }));
+  var s=choices[Math.floor(Math.random()*choices.length)];
+  G.lastShapeId=s.id;
+  return s;
+}
+function newDelivery(keepShape){
+  if(keepShape&&G.shape) G.lastShapeId=G.shape.id;
+  else G.shape=pickShape();
+  G.next=0; G.drawing=false; G.path=[]; G.pathLen=0;
+  G.strokePaused=false; G.strokeInterrupted=false; G.resumeGrace=0; G.activePointer=null;
+  G.pendingCloudTap=null; G.cloudTap={cloud:null, at:0};
+  G.deliveryStart=performance.now();
+  layoutStars(!keepShape);
+  makeClouds();
+  $("dreamName").textContent=dreamPhrase(G.shape);
+  $("stamp").className=""; $("stamp").innerHTML=t("stamp")+"<br>✦";
+  renderSeq();
+  setHint("hintStart");
+}
+function renderSeq(){
+  var seq=$("seq"); seq.innerHTML="";
+  G.stars.forEach(function(s,i){
+    var locked=bossLocked()&&i===G.stars.length-1;
+    var chip=document.createElement("span");
+    chip.className="chip"+(i<G.next?" done":(i===G.next?" next":""))+(locked?" locked":"");
+    chip.innerHTML=s.n+' <span class="sym">'+s.sym+'</span>'
+      +(locked?' <span class="lockIcon" title="'+t("bossSeal")+'">'+LOCK_SVG+"</span>":"");
+    seq.appendChild(chip);
+  });
+}
+function resetStroke(){
+  G.next=0; G.drawing=false; G.path=[]; G.pathLen=0;
+  G.strokePaused=false; G.strokeInterrupted=false; G.resumeGrace=0; G.activePointer=null;
+  renderSeq();
+}
+function breakOnCloud(){
+  G.cloudTap={cloud:null, at:0};
+  G.attempt.cloud=true;   /* this try can no longer earn the no-cloud seal */
+  G.combo=0;
+  G.timeLeft=Math.max(0,G.timeLeft-2);
+  resetStroke();
+  activeUfos().forEach(function(u){ u.eraseBase=0; });
+  setHint("hintCloud",true);
+  setTimeout(function(){
+    if(G.mode!=="playing"||G.hintKey!=="hintCloud") return;
+    if(activeUfos().length) setHint(ufoHintKey(),true);
+    else if(bossActive()&&G.boss.phase==="vulnerable") setHint("hintBossVuln",true);
+  },1400);
+  sfxCloud();
+  var st=$("statTime"); st.classList.remove("penalty"); void st.offsetWidth; st.classList.add("penalty");
+  refreshHUD();
+  if(G.timeLeft<=0) failLevel();
+}
+function completeDelivery(){
+  if(bossLocked()) return; /* the last star cannot be taken early */
+  var secs=(performance.now()-G.deliveryStart)/1000;
+  var ideal=0;
+  for(var i=1;i<G.stars.length;i++) ideal+=dist(G.stars[i-1].x,G.stars[i-1].y,G.stars[i].x,G.stars[i].y);
+  var eff=clamp(ideal/Math.max(G.pathLen,1),0,1);
+  var par=G.stars.length*2.4;
+  var speedBonus=Math.max(0,Math.round((par-secs)*18));
+  var mult=1+G.combo*0.1;
+  var pts=Math.round((G.stars.length*60+eff*140+speedBonus)*mult);
+  G.score+=pts; G.delivered++; G.combo++;
+  /* Mastery seals for this attempt, kept as the best result in the
+     album and for the level. The free destroy does not count as
+     spending; only paid destroys do. */
+  G.lastSeals={pass:true, noCloud:!G.attempt.cloud, noSpend:!G.attempt.spent};
+  G.lastNewDream=recordDelivery(G.lastSeals);
+  /* Moon coins: paid once per level, the first time it is cleared.
+     Earned only by playing; never bought. Replays pay nothing. */
+  G.lastCoinReward=0; G.lastBossVault=0;
+  if(!G.replay&&!G.rewardedLevels[G.level]){
+    G.lastCoinReward=coinRewardFor(G.level);
+    G.rewardedLevels[G.level]=true;
+    G.coins+=G.lastCoinReward;
+  }
+  /* Boss vault: +30 on top of the normal prize, once ever per boss
+     level — album replays and new games never pay it again. */
+  if(isBossLevel(G.level)&&!G.replay&&!G.bossVaultPaid[G.level]){
+    G.bossVaultPaid[G.level]=true;
+    G.lastBossVault=BOSS_VAULT;
+    G.lastCoinReward+=BOSS_VAULT;
+    G.coins+=BOSS_VAULT;
+  }
+  if(G.score>G.bestScore) G.bestScore=G.score;
+  if(G.level>G.bestLevel) G.bestLevel=G.level;
+  /* The constellation's light scares every UFO off: no bonus, no
+     penalty, and none lingers into the reveal. */
+  G.ufos=[];
+  clearShootingStar(); /* never crosses during the delivery reveal */
+  G.mode="reveal"; G.revealStart=performance.now();
+  G.revealUntil=G.revealStart+2600; G.revealExpired=false;
+  G.stampSoundPlayed=false; G.drawing=false;
+  G.stars.forEach(function(st){ burst(st.x,st.y,7,"#ffe29a",65,0.9); });
+  if(G.lastCoinReward>0) queueCoach("coins");
+  if(G.lastNewDream&&albumTotals().dreams===1) queueCoach("album");
+  G.strokePaused=false; G.strokeInterrupted=false; G.resumeGrace=0; G.activePointer=null;
+  $("stamp").className="show";
+  var f=$("floatScore"); f.textContent="+"+pts+" ✦";
+  f.classList.remove("show"); void f.offsetWidth; f.classList.add("show");
+  var banner=$("levelBanner");
+  banner.textContent=t("levelDone").replace("{n}",G.level);
+  banner.classList.remove("show"); void banner.offsetWidth; banner.classList.add("show");
+  setHint("hintLevelDone");
+  var cr=$("coinReward");
+  if(G.lastCoinReward>0){
+    cr.innerHTML='<span class="coinIcon" aria-hidden="true">☾</span>'+t("coinReward").replace("{n}",G.lastCoinReward);
+    cr.classList.remove("show"); void cr.offsetWidth; cr.classList.add("show");
+    var sc=$("statCoins"); sc.classList.remove("pulse"); void sc.offsetWidth; sc.classList.add("pulse");
+    sfxCoin();
+  } else cr.classList.remove("show");
+  renderDeliveryCard();
+  saveGame(); /* cleared: prize, seals and next level are definitive */
+  var dc=$("deliveryCard");
+  dc.classList.remove("show"); void dc.offsetWidth; dc.classList.add("show");
+  sfxDone();
+  refreshHUD();
+}
+function startLevel(level, keepShape){
+  G.level=level;
+  var cfg=levelConfig(level);
+  G.levelTime=cfg.time; G.timeLeft=cfg.time;
+  G.checkpoint={level:level, score:G.score, coins:G.coins,
+    freeDestroyUsed:G.freeDestroyUsed,
+    rewarded:Object.assign({},G.rewardedLevels),
+    delivered:G.delivered, combo:G.combo, shapeId:null, spent:false};
+  if(level>G.bestLevel) G.bestLevel=level;
+  G.elapsed=0; G.ufos=[]; G.ufoCount=0; G.ufoNextAt=level>=15?4:5;
+  G.ufoWave=0; G.ufoWaveTarget=0; G.ufoWaveSpawned=0; G.ufoTimeBonusUsed=0;
+  G.attempt={cloud:false, spent:false};
+  G.lastBossVault=0;
+  planShootingStar(); /* one bonus chance this attempt, or none */
+  G.boss=isBossLevel(level)?{
+    level:level, maxHealth:bossHealth(level), damage:0,
+    phase:"minions", pending:level===20?2:3, spawnTimer:0.9,
+    vulnLeft:0, tapsWindow:0, dropTimer:0, defeated:false,
+    fleeT:0, fleeVx:0, envDropT:0, seed:rand(0,10),
+    shakeUntil:0, flashUntil:0, shieldFlashUntil:0, lastShieldHintAt:0,
+    trailAt:0
+  }:null;
+  G.mode="playing";
+  $("ovStart").hidden=true; $("ovFail").hidden=true; $("ovPause").hidden=true;
+  $("ovAlbum").hidden=true; $("ovNewGame").hidden=true;
+  $("levelBanner").classList.remove("show");
+  $("coinReward").classList.remove("show");
+  $("deliveryCard").classList.remove("show");
+  updateReplayBar();
+  audio();
+  G.particles=[]; G.rings=[]; G.coinFlies=[]; G.revealExpired=false;
+  newDelivery(keepShape);
+  G.checkpoint.shapeId=G.shape.id; /* resume this same envelope after a reload */
+  refreshHUD();
+  if(level===1) queueCoach("draw");
+  if(G.boss){
+    /* Short warning every boss; the first time, the coach explains
+       the fight with the timer frozen while it is read. */
+    var banner=$("levelBanner");
+    banner.textContent=t("bossWarning");
+    banner.classList.remove("show"); void banner.offsetWidth; banner.classList.add("show");
+    setHint("bossWarning",true);
+    sfxBossWarn();
+    queueCoach("boss");
+  }
+  if(!G.replay){ G.hasProgress=true; saveGame(); }
+}
+function startFromLevel1(){
+  /* The run resets; the Dream Album and its seals are kept (the
+     confirmation and the album note say so), never silently erased.
+     The Mothership seal and vault record are kept too, so neither
+     can be farmed. Reached only through the new-game confirmation,
+     or as the very first game. */
+  G.replay=false; G.replayLevel=0; mainSnapshot=null;
+  G.score=0; G.delivered=0; G.combo=0; G.lastShapeId=null;
+  G.coins=0; G.freeDestroyUsed=false; G.rewardedLevels={}; G.lastCoinReward=0;
+  startLevel(1,false);
+}
+/* Restart only the current level: same envelope, score back to the
+   checkpoint saved when the level began, combo cleared. Earlier
+   levels stay completed. */
+function retryLevel(){
+  if(G.mode==="start") return;
+  G.score=G.checkpoint.score;
+  /* Economic checkpoint: coins spent and the free use are only
+     definitive once the level is cleared. */
+  G.coins=G.checkpoint.coins;
+  G.freeDestroyUsed=G.checkpoint.freeDestroyUsed;
+  G.rewardedLevels=Object.assign({},G.checkpoint.rewarded);
+  G.lastCoinReward=0;
+  G.combo=G.checkpoint.combo||0;
+  G.delivered=(G.checkpoint.delivered!=null?G.checkpoint.delivered:G.checkpoint.level-1);
+  startLevel(G.checkpoint.level,true);
+}
+/* ---------- Paid restart: −15 coins, confirmed, timer frozen ----------
+   Restarting mid-attempt costs 15 coins. The penalty is definitive:
+   the new checkpoint is the old checkpoint balance −15, so gains and
+   spends from the abandoned attempt are discarded and failing later
+   refunds nothing. Failing on time and retrying stays free. In an
+   album replay the penalty hits only the replay wallet. */
+var RESTART_COST=15, restartSig="";
+function canPaidRestart(){
+  var inAttempt=G.mode==="playing"||(G.mode==="paused"&&G.prevMode==="playing");
+  return inAttempt&&$("ovAlbum").hidden&&G.checkpoint.coins>=RESTART_COST;
+}
+function updateRestartButtons(){
+  var can=canPaidRestart();
+  var sig=[can?1:0,lang].join("|");
+  if(sig===restartSig) return;
+  restartSig=sig;
+  var label="↻ "+t("restartLevelCost");
+  var hud=$("btnRestart");
+  hud.textContent=label; hud.disabled=!can;
+  hud.setAttribute("aria-label",t("restartLevelCost"));
+  var pauseBtn=$("btnRestart2");
+  pauseBtn.textContent=label; pauseBtn.disabled=!can;
+}
+function renderRestartConfirm(){
+  $("restartConfirmTitle").textContent=t("restartConfirmTitle");
+  $("restartConfirmBody").textContent=t("restartConfirmBody")
+    .replace("{coins}",Math.max(0,G.checkpoint.coins-RESTART_COST));
+  $("btnRestartCancel").textContent=t("cancel");
+  $("btnRestartConfirm").textContent=t("restartConfirmBtn");
+}
+function openRestartConfirm(){
+  if(G.coach||!canPaidRestart()) return;
+  G.confirmPrevMode=G.mode;
+  G.confirmDeliveryElapsed=performance.now()-G.deliveryStart;
+  G.drawing=false; G.activePointer=null; G.pendingCloudTap=null;
+  if(G.next>0) G.strokePaused=true;
+  $("ovPause").hidden=true;
+  G.mode="confirmRestart";   /* the loop only ticks in "playing": timer frozen */
+  renderRestartConfirm();
+  $("ovRestartConfirm").hidden=false;
+  restartSig=""; updateRestartButtons();
+  $("btnRestartCancel").focus();
+}
+function cancelRestartConfirm(){
+  if(G.mode!=="confirmRestart") return;
+  $("ovRestartConfirm").hidden=true;
+  G.mode=G.confirmPrevMode||"playing";
+  if(G.mode==="paused"){ renderPauseInfo(); $("ovPause").hidden=false; }
+  else{
+    G.deliveryStart=performance.now()-G.confirmDeliveryElapsed;
+    if(G.strokePaused&&!activeUfos().length) setHint("hintResume");
+  }
+  restartSig=""; updateRestartButtons(); refreshHUD();
+}
+function confirmPaidRestart(){
+  if(G.mode!=="confirmRestart"||G.checkpoint.coins<RESTART_COST) return;
+  $("ovRestartConfirm").hidden=true;
+  var cp=G.checkpoint;
+  G.score=cp.score;
+  G.coins=cp.coins-RESTART_COST;
+  G.freeDestroyUsed=cp.freeDestroyUsed;
+  G.rewardedLevels=Object.assign({},cp.rewarded);
+  G.lastCoinReward=0; G.combo=cp.combo||0;
+  G.delivered=(cp.delivered!=null?cp.delivered:cp.level-1);
+  startLevel(cp.level,true);  /* new checkpoint carries the penalty */
+  G.attempt.spent=true;       /* the restart itself is spending */
+  G.checkpoint.spent=true;    /* and stays spent across a reload */
+  saveGame();
+  setHint("hintRestartPaid",true);
+  sfxRestart();
+  restartSig=""; refreshHUD();
+}
+function renderFail(){
+  $("failTitle").textContent=t("failTitle");
+  $("failMsg").textContent=t("failMsg")
+    .replace("{n}",G.level).replace("{score}",G.checkpoint.score);
+  $("fLevel").textContent=G.level;
+  $("fScore").textContent=G.checkpoint.score;
+  $("fBestLevel").textContent=G.bestLevel;
+  $("fBest").textContent=G.bestScore;
+  $("fCoins").textContent=G.checkpoint.coins;
+  $("btnRetry").textContent=t("retryLevel").replace("{n}",G.level);
+  $("btnFromStart").textContent=G.replay?t("backToAlbum"):t("restartFrom1");
+}
+function failLevel(){
+  if(G.mode==="failed") return;
+  G.mode="failed"; G.drawing=false; G.ufos=[]; G.activePointer=null; G.pendingCloudTap=null;
+  clearShootingStar();
+  $("levelBanner").classList.remove("show");
+  $("coinReward").classList.remove("show");
+  $("deliveryCard").classList.remove("show");
+  renderFail();
+  $("ovFail").hidden=false;
+  saveGame(); /* checkpoint only: attempt gains are not written */
+  sfxEnd();
+  refreshHUD();
+}
+function renderPauseInfo(){
+  $("btnRestartFrom1").textContent=G.replay?t("backToAlbum"):t("restartFrom1");
+  $("btnHomePause").textContent=t("home");
+  $("btnHomePause").hidden=!!G.replay;
+  $("pauseInfo").textContent=t("pauseInfo")
+    .replace("{n}",G.level)
+    .replace("{bestLevel}",G.bestLevel)
+    .replace("{bestScore}",G.bestScore)
+    .replace("{coins}",G.coins);
+}
+function pauseGame(){
+  if(G.coach) return;
+  if(G.mode!=="playing"&&G.mode!=="reveal") return;
+  G.prevMode=G.mode; G.mode="paused"; G.drawing=false; G.activePointer=null; G.pendingCloudTap=null;
+  if(G.next>0&&G.prevMode==="playing") G.strokePaused=true;
+  renderPauseInfo();
+  $("ovPause").hidden=false;
+  saveGame();
+}
+function resumeGame(){
+  if(G.mode!=="paused") return;
+  G.mode=G.prevMode||"playing";
+  if(G.mode==="reveal"){ G.revealStart=performance.now()-1700; G.revealUntil=performance.now()+900; }
+  G.deliveryStart=performance.now()-(G.pausedDeliveryElapsed||0);
+  $("ovPause").hidden=true;
+  if(G.mode==="playing"&&G.strokePaused&&!activeUfos().length)
+    setHint("hintResume");
+}
+
+/* ---------- UFOs: from level 3 they come to erase the line ----------
+   Simultaneous cap by level: 3-4 -> 1, 5-6 -> 2, 7-14 -> 3, 15+ -> 4,
+   arriving staggered in separated spots. Each UFO is independent: three
+   lights, three deliberate taps to chase it off (dragging the line
+   through one does not count), its own beam and window (5s alone,
+   6s with 2-3, 7s with 4).
+   A wave can steal at most one star, however many expire. */
+var UFO_WARN=0.85, UFO_BONUS=150, UFO_TIME_BONUS_CAP=6, UFO_STAGGER=1.9;
+function ufoWindow(){
+  var tier=levelConfig(G.level).maxSimulUfos;
+  return tier>=4?7:(tier>1?6:5);
+}
+function coinRewardFor(level){ return level<=5?5:(level<=10?10:15); }
+function activeUfos(){ return G.ufos.filter(function(u){ return u.phase!=="flee"; }); }
+function ufoScale(){
+  var tier=levelConfig(G.level).maxSimulUfos;
+  return clamp(Math.min(W,H)/540,0.75,1.12)*(tier>=4?0.8:(tier===3?0.88:(tier===2?0.94:1)));
+}
+function ufoHintKey(){
+  var act=activeUfos();
+  if(act.length>=2) return "hintUfos";
+  if(!act.length||act[0].taps===0) return "hintUfo";
+  return act[0].taps===1?"hintUfo2":"hintUfo1";
+}
+function pointAtLen(len){
+  if(G.path.length<2) return G.path[0]?{x:G.path[0].x,y:G.path[0].y}:{x:W/2,y:H/2};
+  for(var i=1;i<G.path.length;i++){
+    var a=G.path[i-1], b=G.path[i];
+    var segStart=a.cum||0, segEnd=(b.cum!=null?b.cum:segStart);
+    if(segEnd>=len){
+      var seg=segEnd-segStart;
+      var f=seg>0?clamp((len-segStart)/seg,0,1):0;
+      return {x:a.x+(b.x-a.x)*f, y:a.y+(b.y-a.y)*f};
+    }
+  }
+  var last=G.path[G.path.length-1];
+  return {x:last.x,y:last.y};
+}
+/* Every path point carries its cumulative length (cum), so redrawing
+   the stroke and the UFO beam frontier needs no per-segment sqrt. */
+function recomputePathLengths(){
+  var acc=0;
+  for(var i=0;i<G.path.length;i++){
+    if(i>0) acc+=dist(G.path[i-1].x,G.path[i-1].y,G.path[i].x,G.path[i].y);
+    G.path[i].cum=acc;
+  }
+  G.pathLen=acc;
+}
+function pushPathPoint(x,y){
+  var last=G.path[G.path.length-1];
+  var seg=last?dist(last.x,last.y,x,y):0;
+  var cum=(last?(last.cum||0):0)+seg;
+  G.path.push({x:x,y:y,cum:cum});
+  G.pathLen=cum;
+  if(G.path.length>720) simplifyPath();
+}
+/* Very long scribbles: drop every other point (star points kept, so
+   UFO truncation still finds them) instead of repainting 900+ points. */
+function simplifyPath(){
+  var old=G.path, kept=[old[0]];
+  for(var i=1;i<old.length-1;i++){
+    var pt=old[i], isStar=false;
+    for(var j=0;j<G.stars.length;j++)
+      if(pt.x===G.stars[j].x&&pt.y===G.stars[j].y){ isStar=true; break; }
+    if(isStar||i%2===0) kept.push(pt);
+  }
+  kept.push(old[old.length-1]);
+  G.path=kept;
+  recomputePathLengths();
+}
+function ufoProgress(u){ return clamp((u.t-UFO_WARN)/u.window,0,1); }
+function ufoErasedLen(u){
+  if(!u||u.phase==="flee") return 0;
+  return Math.min(G.pathLen, ufoProgress(u)*u.eraseBase);
+}
+/* The ghost part of the line is as long as the greediest beam. */
+function totalErasedLen(){
+  var m=0;
+  activeUfos().forEach(function(u){ m=Math.max(m,ufoErasedLen(u)); });
+  return m;
+}
+function beamTarget(u){
+  if(G.path.length>1) return pointAtLen(u?ufoErasedLen(u):totalErasedLen());
+  var s=G.stars[Math.min(G.next,G.stars.length-1)];
+  return s?{x:s.x,y:s.y}:{x:W/2,y:H/2};
+}
+/* Once a whole wave is gone, the next one waits a few seconds. */
+function scheduleNextWaveIfCleared(){
+  if(G.boss) return; /* boss minions are released by the boss phases */
+  if(activeUfos().length) return;
+  if(!G.ufoWaveTarget||G.ufoWaveSpawned<G.ufoWaveTarget) return;
+  G.ufoWaveTarget=0; G.ufoWaveSpawned=0;
+  if(G.ufoCount<levelConfig(G.level).totalUfos) G.ufoNextAt=G.elapsed+6;
+}
+function maybeSpawnUfo(now){
+  if(G.mode!=="playing"||G.boss) return; /* no regular waves in a boss */
+  var cfg=levelConfig(G.level);
+  if(!cfg.maxSimulUfos) return;                /* none before level 3 */
+  if(activeUfos().length>=cfg.maxSimulUfos) return;
+  if(G.ufoCount>=cfg.totalUfos) return;        /* per-level appearance cap */
+  if(G.timeLeft<=ufoWindow()+2.5) return;
+  if(now-G.deliveryStart<900) return;          /* never ambush a fresh envelope */
+  if(G.next===0) return;                       /* only once the line is under way */
+  if(G.elapsed<G.ufoNextAt) return;
+  if(!G.ufoWaveTarget){                        /* a new wave, full size for the tier */
+    G.ufoWaveTarget=Math.min(cfg.maxSimulUfos,cfg.totalUfos-G.ufoCount);
+    G.ufoWaveSpawned=0;
+    G.ufoWave++;
+  }
+  if(G.ufoWaveSpawned>=G.ufoWaveTarget) return;
+  G.ufoWaveSpawned++;
+  spawnUfo(false);
+  /* the next of the wave follows shortly; a squadron of four is
+     spread a little wider so they still overlap without ambushing */
+  G.ufoNextAt=G.elapsed+(cfg.maxSimulUfos>=4?2.2:UFO_STAGGER);
+  setHint(ufoHintKey(),true);
+  sfxUfoWarn();
+  queueCoach("ufo"); /* first UFO: timer and its window freeze while reading */
+}
+/* One little UFO, regular or boss minion: same 3 taps, same beam,
+   same destroy buttons. Boss minions arrive even before the line is
+   under way, hover below the Mothership's band, and fly a touch
+   slower so three of them plus the boss stay fair. */
+function spawnUfo(forBoss){
+  var minY=G.boss?bossBand()+52:60;
+  var frontier=beamTarget(null);
+  var target=G.stars[G.next]||frontier;
+  /* Pick the hover spot with the most clear sky around it, so it never
+     sits on the target star (or the others) nor on another UFO. */
+  var candidates=[[70,-105],[-70,-105],[70,105],[-70,105],[122,-34],[-122,-34],
+                  [0,-126],[0,126],[128,64],[-128,64],[128,-88],[-128,-88]];
+  var offX=70, offY=-105, bestScore=-1e9;
+  candidates.forEach(function(c){
+    var hx=frontier.x+c[0], hy=frontier.y+c[1];
+    if(hx<66||hx>W-66||hy<minY||hy>H-88) return;
+    var minStar=1e9, minOther=1e9;
+    G.stars.forEach(function(s){ minStar=Math.min(minStar,dist(hx,hy,s.x,s.y)); });
+    G.ufos.forEach(function(o){ minOther=Math.min(minOther,dist(hx,hy,o.renderX,o.renderY)); });
+    var score=Math.min(minStar,150)+dist(hx,hy,target.x,target.y)*0.6
+             +Math.min(minOther,190)*1.1;
+    if(minOther<135) score-=(135-minOther)*3;  /* keep the squadron spread out */
+    if(score>bestScore){ bestScore=score; offX=c[0]; offY=c[1]; }
+  });
+  var hoverX=clamp(frontier.x+offX,66,W-66);
+  var hoverY=clamp(frontier.y+offY,minY,H-88);
+  G.ufoCount++;
+  G.ufos.push({
+    phase:"warn", t:0, fleeT:0, taps:0, gone:false,
+    window:ufoWindow(), noSteal:false, wave:G.ufoWave,
+    x:(hoverX<W/2?-84:W+84), y:hoverY,
+    renderX:(hoverX<W/2?-84:W+84), renderY:hoverY,
+    offX:offX, offY:offY,
+    speedMul:forBoss?1.45:Math.min(G.level>=15?1.9:2,1+Math.max(0,G.level-3)*0.11+(G.ufoWave-1)*0.08), /* a touch faster on later levels/waves; always 3 taps */
+    eraseBase:G.pathLen,
+    shakeUntil:0, pushX:0, pushY:0, spin:0, fleeVx:0, seed:rand(0,10)
+  });
+  if(forBoss){ setHint("hintBossShield",true); sfxUfoWarn(); }
+}
+function ufoHit(p){
+  var s=Math.max(ufoScale(),0.82), best=null, bestD=1;
+  activeUfos().forEach(function(u){
+    var dx=(p.x-u.renderX)/(80*s), dy=(p.y-u.renderY)/(56*s);
+    var d=dx*dx+dy*dy;
+    if(d<=1&&d<bestD){ bestD=d; best=u; }
+  });
+  return best;
+}
+function tapUfo(u,p){
+  if(!u||u.phase==="flee") return;
+  u.taps++;
+  u.shakeUntil=performance.now()+320;
+  u.flashUntil=performance.now()+190;
+  burst(u.renderX,u.renderY,12,"#ff8fa3",110,0.55);
+  ring(u.renderX,u.renderY,"rgba(255,143,163,.9)");
+  var dx=u.renderX-p.x, dy=u.renderY-p.y, len=Math.max(12,Math.sqrt(dx*dx+dy*dy));
+  u.pushX=clamp(u.pushX+dx/len*30,-44,44);
+  u.pushY=clamp(u.pushY+dy/len*18-9,-34,34);
+  sfxUfoTap(u.taps);
+  if(u.taps>=3) killUfo(u);
+  else setHint(ufoHintKey(),true);
+}
+function startFlee(u,fast){
+  u.phase="flee"; u.fleeT=0;
+  u.fleeVx=(u.renderX<W/2?-1:1)*(fast?380:300);
+}
+function killUfo(u){
+  startFlee(u,false);
+  G.score+=UFO_BONUS;
+  /* +2s per UFO chased off, capped per level so a squadron
+     cannot stretch the level forever. */
+  var grant=Math.min(2,Math.max(0,UFO_TIME_BONUS_CAP-G.ufoTimeBonusUsed));
+  G.ufoTimeBonusUsed+=grant;
+  G.timeLeft+=grant;
+  if(G.next>0){ G.resumeGrace=1; if(!G.drawing) G.strokePaused=true; }
+  scheduleNextWaveIfCleared();
+  var f=$("floatScore");
+  f.textContent="+"+UFO_BONUS+" ✦"+(grant?" +"+grant+"s":"");
+  f.classList.remove("show"); void f.offsetWidth; f.classList.add("show");
+  if(activeUfos().length) setHint("hintUfos",true);
+  else setHint(G.strokePaused?"hintResume":(grant?"hintUfoDown":"hintUfoDownCap"));
+  sfxUfoFlee();
+  refreshHUD();
+}
+/* ---------- Destroy buttons: spend moon coins ----------
+   Destroy one: first use ever is free, then 15 coins; it takes out
+   the most urgent UFO (least window left). Destroy all: 50 coins,
+   offered only with 4 UFOs on screen, never free. A paid destroy
+   restores the line exactly like three taps, but pays no score/time
+   bonus — skill still earns more. */
+var DESTROY_ONE_COST=15, DESTROY_ALL_COST=50, ufoActionsSig="";
+function mostUrgentUfo(){
+  var best=null, bestLeft=1e9;
+  activeUfos().forEach(function(u){
+    var left=(UFO_WARN+u.window)-u.t;
+    if(left<bestLeft){ bestLeft=left; best=u; }
+  });
+  return best;
+}
+function updateUfoActions(){
+  var act=(G.mode==="playing")?activeUfos().length:0;
+  var sig=[act,G.coins,G.freeDestroyUsed?1:0,lang].join("|");
+  if(sig===ufoActionsSig) return;
+  ufoActionsSig=sig;
+  var box=$("ufoActions"), one=$("btnDestroyOne"), all=$("btnDestroyAll");
+  box.hidden=act===0;
+  if(!act) return;
+  var free=!G.freeDestroyUsed;
+  one.innerHTML="✦ "+t("destroyUfo")+
+    '<span class="cost"><span class="coinIcon" aria-hidden="true">☾</span>'+
+    (free?"0":DESTROY_ONE_COST)+"</span>"+
+    (free?'<span class="freeSeal">'+t("free")+"</span>":"");
+  one.disabled=!free&&G.coins<DESTROY_ONE_COST;
+  one.setAttribute("aria-label",t("destroyUfo")+" — "+
+    (free?t("free"):t("coinCost").replace("{n}",DESTROY_ONE_COST)));
+  all.hidden=act!==4;
+  if(act===4){
+    all.innerHTML="✦ "+t("destroyAll")+
+      '<span class="cost"><span class="coinIcon" aria-hidden="true">☾</span>'+DESTROY_ALL_COST+"</span>";
+    all.disabled=G.coins<DESTROY_ALL_COST;
+    all.setAttribute("aria-label",t("destroyAll")+" — "+t("coinCost").replace("{n}",DESTROY_ALL_COST));
+  }
+}
+function afterPaidDestroy(allGone){
+  if(G.next>0){ G.resumeGrace=1; if(!G.drawing) G.strokePaused=true; }
+  scheduleNextWaveIfCleared();
+  if(activeUfos().length) setHint("hintUfos",true);
+  else if(G.strokePaused) setHint("hintResume");
+  else setHint(allGone?"hintUfosDestroyed":"hintUfoDestroyed");
+  sfxDestroy();
+  refreshHUD();
+}
+function destroyOneUfo(){
+  if(G.mode!=="playing"||G.coach) return;
+  var u=mostUrgentUfo();
+  if(!u) return;
+  if(!G.freeDestroyUsed) G.freeDestroyUsed=true;   /* free use is not spending */
+  else if(G.coins>=DESTROY_ONE_COST){ G.coins-=DESTROY_ONE_COST; G.attempt.spent=true; }
+  else return;
+  startFlee(u,false);
+  afterPaidDestroy(false);
+}
+/* ---------- More time: +10s for 5 moon coins ----------
+   Repeatable while the balance lasts and the level is running.
+   It counts as spending for the no-spend seal; failing or restarting
+   restores the checkpoint balance and timer, so the spend only sticks
+   once the level is cleared. In an album replay it spends from the
+   replay wallet, never the main balance. */
+var MORE_TIME_COST=5, MORE_TIME_SECS=10, moreTimeSig="";
+function updateMoreTime(){
+  var albumOpen=!$("ovAlbum").hidden;
+  var can=G.mode==="playing"&&!albumOpen&&G.coins>=MORE_TIME_COST;
+  var sig=[can?1:0,G.mode,albumOpen?1:0,lang].join("|");
+  if(sig===moreTimeSig) return;
+  moreTimeSig=sig;
+  var btn=$("btnMoreTime");
+  btn.innerHTML='<span class="clockIcon" aria-hidden="true">'+
+    '<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" '+
+    'stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/>'+
+    '<path d="M12 7v5l3.5 2"/></svg></span>'+t("moreTime");
+  btn.disabled=!can;
+  btn.setAttribute("aria-label",t("moreTimeAria"));
+}
+function buyMoreTime(){
+  if(G.mode!=="playing"||G.coach||!$("ovAlbum").hidden) return;
+  if(G.coins<MORE_TIME_COST) return;
+  G.coins-=MORE_TIME_COST;
+  G.attempt.spent=true;          /* no no-spend seal for this attempt */
+  G.timeLeft+=MORE_TIME_SECS;
+  var fb=$("timeBonus");
+  fb.textContent="+"+MORE_TIME_SECS+"s";
+  fb.classList.remove("show"); void fb.offsetWidth; fb.classList.add("show");
+  var st=$("statTime"); st.classList.remove("bonus"); void st.offsetWidth; st.classList.add("bonus");
+  var sc=$("statCoins"); sc.classList.remove("pulse"); void sc.offsetWidth; sc.classList.add("pulse");
+  sfxTimeBonus();
+  refreshHUD();
+}
+function destroyAllUfos(){
+  if(G.mode!=="playing"||G.coach) return;
+  var act=activeUfos();
+  if(act.length!==4||G.coins<DESTROY_ALL_COST) return;
+  G.coins-=DESTROY_ALL_COST; G.attempt.spent=true;
+  act.forEach(function(u){ startFlee(u,false); });
+  afterPaidDestroy(true);
+}
+function truncatePathToStar(idx){
+  var star=G.stars[idx], cut=-1;
+  for(var i=G.path.length-1;i>=0;i--){
+    if(G.path[i].x===star.x&&G.path[i].y===star.y){ cut=i; break; }
+  }
+  if(cut>=0) G.path=G.path.slice(0,cut+1);
+  else G.path=G.stars.slice(0,idx+1).map(function(s){ return {x:s.x,y:s.y}; });
+  recomputePathLengths();
+}
+function expireUfo(u){
+  startFlee(u,true);
+  G.combo=0;
+  var stole=false;
+  if(G.next>0&&!u.noSteal){
+    stole=true;
+    G.next--;                                  /* the last linked star is erased */
+    G.drawing=false; G.activePointer=null;
+    if(G.next===0){
+      G.path=[]; G.pathLen=0;
+      G.strokePaused=false; G.strokeInterrupted=false; G.resumeGrace=0;
+    } else {
+      truncatePathToStar(G.next-1);
+      G.strokePaused=true; G.strokeInterrupted=true; G.resumeGrace=1;
+    }
+    /* One star per wave: the rest of the squadron can no longer steal. */
+    activeUfos().forEach(function(o){ o.noSteal=true; });
+    renderSeq();
+  }
+  scheduleNextWaveIfCleared();
+  if(stole){
+    setHint("hintUfoStole",true);
+    setTimeout(function(){
+      if(G.mode==="playing"&&activeUfos().length&&G.hintKey==="hintUfoStole")
+        setHint(ufoHintKey(),true);
+    },1400);
+  }
+  else if(activeUfos().length) setHint(ufoHintKey(),true);
+  else if(G.strokePaused) setHint("hintResume");
+  else setHint("hintUfoFled",true);
+  sfxUfoSteal();
+  refreshHUD();
+}
+function updateOneUfo(u,dt,now){
+  if(u.phase==="flee"){
+    u.fleeT+=dt;
+    u.x+=u.fleeVx*dt;
+    u.y-=150*dt;
+    u.spin+=dt*(reducedMotion?2.5:9)*(u.fleeVx<0?-1:1);
+    u.renderX=u.x; u.renderY=u.y;
+    burst(u.x,u.y+8,2,"rgba(140,232,195,.9)",34,0.6); /* fleeing light trail */
+    if(u.fleeT>0.95||u.x<-110||u.x>W+110) u.gone=true;
+    return;
+  }
+  u.t+=dt;
+  if(G.pathLen>u.eraseBase) u.eraseBase=G.pathLen;
+  if(u.t>=UFO_WARN+u.window){ expireUfo(u); return; }
+  if(u.t>=UFO_WARN) u.phase="active";
+  var frontier=beamTarget(u);
+  var target=G.stars[G.next]||frontier;
+  var dx=clamp(frontier.x+u.offX,66,W-66);
+  var minY=G.boss?bossBand()+52:60; /* minions stay out of her band */
+  var dy=clamp(frontier.y+u.offY,minY,H-88);
+  G.stars.forEach(function(s,i){
+    var keep=(i===G.next)?106:86;               /* never cover the target star */
+    var d=dist(dx,dy,s.x,s.y);
+    if(d<keep){
+      var push=d>1?(keep-d)/d:1;
+      dx=clamp(dx+(dx-s.x)*push,66,W-66);
+      dy=clamp(dy+(dy-s.y)*push,minY,H-88);
+    }
+  });
+  G.ufos.forEach(function(o){                   /* and never pile onto a wingmate */
+    if(o===u||o.phase==="flee") return;
+    var d=dist(dx,dy,o.renderX,o.renderY), keep=levelConfig(G.level).maxSimulUfos>=4?126:138;
+    if(d<keep){
+      var push=d>1?(keep-d)/d:1;
+      dx=clamp(dx+(dx-o.renderX)*push,66,W-66);
+      dy=clamp(dy+(dy-o.renderY)*push,minY,H-88);
+    }
+  });
+  var k=1-Math.exp(-dt*(u.phase==="warn"?3.4:1.5*u.speedMul));
+  u.x+=(dx-u.x)*k;
+  u.y+=(dy-u.y)*k;
+  var decay=Math.exp(-dt*5);
+  u.pushX*=decay; u.pushY*=decay;
+  var bob=reducedMotion?0:Math.sin(now/430*u.speedMul+u.seed)*5;
+  u.renderX=u.x+u.pushX;
+  u.renderY=u.y+u.pushY+bob;
+}
+function updateUfos(dt,now){
+  maybeSpawnUfo(now);
+  G.ufos.slice().forEach(function(u){ updateOneUfo(u,dt,now); });
+  G.ufos=G.ufos.filter(function(u){ return !u.gone; });
+}
+
+/* ---------- Mothership phases ----------
+   minions (shield up) -> dropping (shield flickers out) ->
+   vulnerable (8s, 5 taps) -> minions … -> fleeing (envelope freed).
+   Minions cleared by taps, coin destroy or their own expiry all
+   count: the fight always moves on, expiry just costs its star. */
+function bossGeom(){
+  var band=bossBand();
+  /* sized to her reserved band, so dome and shield never clip */
+  var s=Math.min(clamp(Math.min(W,H)/540,0.72,1.12),band/150);
+  var rx=118*s;                       /* saucer half-width: big, not screen-filling */
+  var cx=W/2, cy=band*0.48;
+  var fleeX=0, fleeY=0;
+  if(G.boss&&G.boss.phase==="fleeing"){
+    var f=G.boss.fleeT;
+    fleeX=G.boss.fleeVx*f*f*0.9;
+    fleeY=-190*f*f;
+  }
+  return {s:s, rx:rx, band:band, cx:cx+fleeX, cy:cy+fleeY,
+          envX:cx, envY:band-14};
+}
+function bossWaveSize(){
+  /* Level 20: 2 minions in the first half, 3 in the second.
+     Level 30 and beyond: 3 from the start. Never more than 3. */
+  if(G.level>=30) return 3;
+  return (G.boss&&G.boss.damage*2>=G.boss.maxHealth)?3:2;
+}
+function startBossMinions(count,expired){
+  var b=G.boss; if(!b) return;
+  b.phase="minions"; b.pending=count; b.spawnTimer=0.55; b.tapsWindow=0;
+  G.ufoWave++; /* a fresh wave may steal one star, like regular waves */
+  setHint(expired?"hintBossShieldBack":"hintBossShield",true);
+  sfxShield();
+}
+function startBossVulnerable(){
+  var b=G.boss; if(!b) return;
+  b.phase="vulnerable"; b.vulnLeft=BOSS_VULN_SECS; b.tapsWindow=0;
+  setHint("hintBossVuln",true);
+  sfxShieldDown();
+  var g=bossGeom();
+  ring(g.cx,g.cy,"rgba(255,209,102,.95)");
+  burst(g.cx,g.cy,16,"rgba(255,209,102,.9)",95,0.7);
+}
+function defeatBoss(now){
+  var b=G.boss; if(!b||b.defeated) return;
+  b.defeated=true; b.phase="fleeing"; b.fleeT=0; b.envDropT=0;
+  b.fleeVx=(bossGeom().cx<W/2?1:-1)*260;
+  G.score+=BOSS_SCORE;
+  var f=$("floatScore");
+  f.textContent="+"+BOSS_SCORE+" ✦";
+  f.classList.remove("show"); void f.offsetWidth; f.classList.add("show");
+  var last=G.stars[G.stars.length-1];
+  if(last){ /* the last star unlocks with a flourish */
+    burst(last.x,last.y,22,"#ffe29a",105,0.85);
+    ring(last.x,last.y,"rgba(255,209,102,.95)");
+  }
+  renderSeq(); /* lock chip gone */
+  if(G.next>0&&!G.drawing) G.strokePaused=true;
+  setHint("hintBossDown");
+  sfxBossDown(); sfxUfoFlee();
+  refreshHUD();
+}
+function bossHit(p){
+  if(!bossActive()) return false;
+  var g=bossGeom();
+  var dx=(p.x-g.cx)/(g.rx*1.08), dy=(p.y-(g.cy-8*g.s))/(56*g.s);
+  return dx*dx+dy*dy<=1;
+}
+function tapBoss(p,now){
+  var b=G.boss; if(!b||b.defeated) return;
+  var g=bossGeom();
+  if(b.phase!=="vulnerable"){
+    /* Shielded: ripple and a reminder, never damage — and coins
+       cannot buy this either; only the phases open her up. */
+    b.shieldFlashUntil=now+420;
+    ring(g.cx,g.cy-6*g.s,"rgba(140,232,195,.9)");
+    if(now-b.lastShieldHintAt>900){
+      b.lastShieldHintAt=now;
+      setHint(b.phase==="dropping"?"hintBossDropping":"hintBossShield",true);
+      sfxShield();
+    }
+    return;
+  }
+  b.damage++; b.tapsWindow++;
+  b.shakeUntil=now+340; b.flashUntil=now+200;
+  burst(p.x,p.y,14,"#ff8fa3",115,0.55);
+  ring(p.x,p.y,"rgba(255,143,163,.9)");
+  sfxBossTap(b.damage);
+  if(b.damage>=b.maxHealth){ defeatBoss(now); return; }
+  if(b.tapsWindow>=BOSS_TAPS_PER_WINDOW){
+    startBossMinions(bossWaveSize(),false);
+  } else setHint("hintBossVuln",true);
+}
+function updateBoss(dt,now){
+  var b=G.boss; if(!b) return;
+  if(b.phase==="minions"){
+    if(b.pending>0){
+      b.spawnTimer-=dt;
+      if(b.spawnTimer<=0&&activeUfos().length<3){
+        spawnUfo(true);
+        b.pending--;
+        b.spawnTimer=1.6; /* staggered arrivals */
+      }
+    } else if(!activeUfos().length){
+      b.phase="dropping"; b.dropTimer=0.65;
+      if(G.hintKey!=="hintUfoStole") setHint("hintBossDropping",true);
+    }
+  } else if(b.phase==="dropping"){
+    b.dropTimer-=dt;
+    if(b.dropTimer<=0) startBossVulnerable();
+  } else if(b.phase==="vulnerable"){
+    b.vulnLeft-=dt;
+    if(b.vulnLeft<=0) startBossMinions(1,true); /* window missed: shield + 1 minion */
+  } else if(b.phase==="fleeing"){
+    b.fleeT+=dt; b.envDropT=Math.min(1,b.envDropT+dt/0.9);
+    var g=bossGeom();
+    if(now-b.trailAt>70){ /* light fleeing trail */
+      b.trailAt=now;
+      burst(g.cx,g.cy+16*g.s,2,"rgba(140,232,195,.9)",36,0.65);
+    }
+    if(b.fleeT>1.6) b.phase="gone";
+  }
+}
+
+/* ---------- Bonus shooting star: from level 4, +5 coins ----------
+   At most one per attempt: guaranteed on level 4 so the first-time
+   tip can teach it, then about half of normal levels. Never on a
+   Mothership level, and it only ever moves while
+   playing — pause, album, tips and the delivery reveal all freeze
+   or clear it. It crosses diagonally in about 2.5s, drawn under the
+   target stars so it never hides one, and passing uncaught costs
+   nothing. Catch it by drawing through its head or trail, or by
+   tapping the head. The 5 coins join the current balance, so
+   failing or restarting restores the checkpoint balance as usual
+   and it cannot be farmed; album replays pay into the replay
+   wallet only. */
+var SHOOTING_COINS=5, SHOOTING_SECS=2.5;
+function planShootingStar(){
+  G.meteor=null; G.meteorDone=false;
+  var eligible=G.level>=4&&!isBossLevel(G.level)
+    &&(G.level===4||Math.random()<0.5);
+  G.meteorAt=eligible?rand(8,15):null;
+}
+function clearShootingStar(){
+  G.meteor=null; G.meteorAt=null; G.meteorDone=true;
+}
+function shootingTrailLen(){
+  return reducedMotion?clamp(W*0.10,45,75):clamp(W*0.22,90,170);
+}
+function makeShootingStar(){
+  /* A few candidate diagonals; keep the one whose path stays
+     clearest of the target stars. Chosen once, at spawn. */
+  var best=null, bestScore=-1;
+  for(var i=0;i<10;i++){
+    var dir=Math.random()<0.5?1:-1;
+    var x0=dir>0?-56:W+56, x1=dir>0?W+56:-56;
+    var y0=rand(H*0.06,H*0.28);
+    var y1=Math.min(H*0.80,y0+rand(H*0.30,H*0.50));
+    var minD=1e9;
+    for(var f=0.06;f<=0.95;f+=0.11){
+      var px=x0+(x1-x0)*f, py=y0+(y1-y0)*f;
+      G.stars.forEach(function(s){ minD=Math.min(minD,dist(px,py,s.x,s.y)); });
+    }
+    if(minD>bestScore){
+      bestScore=minD;
+      best={phase:"waiting",t:0,dur:SHOOTING_SECS,x0:x0,y0:y0,x1:x1,y1:y1,x:x0,y:y0};
+    }
+  }
+  var len=Math.max(1,dist(best.x0,best.y0,best.x1,best.y1));
+  best.ux=(best.x1-best.x0)/len; best.uy=(best.y1-best.y0)/len;
+  return best;
+}
+function activateShootingStar(){
+  var m=G.meteor; if(!m) return;
+  m.phase="active"; m.t=0; m.x=m.x0; m.y=m.y0;
+  sfxShootingAppear();
+}
+function updateShootingStar(dt){
+  if(G.mode!=="playing"||G.coach||!$("ovAlbum").hidden) return;
+  var m=G.meteor;
+  if(m&&m.phase==="active"){
+    m.t+=dt;
+    if(m.t>=m.dur){ G.meteor=null; G.meteorDone=true; return; } /* gone, no penalty */
+    var f=m.t/m.dur;
+    m.x=m.x0+(m.x1-m.x0)*f;
+    m.y=m.y0+(m.y1-m.y0)*f;
+    /* holding the glowing tip still while she passes through it counts */
+    if(G.drawing&&G.path.length){
+      var tip=G.path[G.path.length-1];
+      segmentCatchesShooting(tip,tip);
+    }
+    return;
+  }
+  if(m&&m.phase==="waiting"){
+    if(m.launchAt&&performance.now()<m.launchAt) return;
+    activateShootingStar(); return;
+  }
+  if(G.meteorAt===null||G.meteorDone||G.elapsed<G.meteorAt) return;
+  if(G.timeLeft<=SHOOTING_SECS+1.2){ /* no time to cross fairly: skip it */
+    G.meteorAt=null; G.meteorDone=true; return;
+  }
+  G.meteor=makeShootingStar();
+  G.meteorAt=null;
+  /* First time: the tip comes before she launches, timer frozen
+     (the main loop only draws while a tip is on screen). Replays
+     never show tips, so there she simply flies. */
+  if(!G.tutorialSeen.shooting&&!G.replay) queueCoach("shooting");
+  else activateShootingStar();
+}
+function closestOnSegment(a,b,p){
+  var dx=b.x-a.x, dy=b.y-a.y, len2=dx*dx+dy*dy;
+  var f=len2>0?clamp(((p.x-a.x)*dx+(p.y-a.y)*dy)/len2,0,1):0;
+  var x=a.x+dx*f, y=a.y+dy*f;
+  return {x:x,y:y,d:dist(x,y,p.x,p.y)};
+}
+/* Segment-circle against the head and a tapering row of circles
+   along the trail: drawing through either catches her. */
+function segmentCatchesShooting(a,b){
+  var m=G.meteor;
+  if(!m||m.phase!=="active"||!a||!b) return false;
+  var trail=shootingTrailLen();
+  var circles=[{x:m.x,y:m.y,r:34}];
+  for(var i=1;i<=5;i++){
+    var f=i/5;
+    circles.push({x:m.x-m.ux*trail*f, y:m.y-m.uy*trail*f, r:27-15*f});
+  }
+  for(var j=0;j<circles.length;j++){
+    var hit=closestOnSegment(a,b,circles[j]);
+    if(hit.d<=circles[j].r){ catchShootingStar(hit.x,hit.y); return true; }
+  }
+  return false;
+}
+function shootingHeadAt(p){
+  var m=G.meteor;
+  return !!(m&&m.phase==="active"&&dist(p.x,p.y,m.x,m.y)<=42);
+}
+function catchShootingStar(cx,cy){
+  var m=G.meteor;
+  if(!m||m.phase!=="active") return false;
+  var now=performance.now(), hx=m.x, hy=m.y;
+  G.meteor=null; G.meteorDone=true;
+  G.coins+=SHOOTING_COINS;
+  burst(hx,hy,reducedMotion?6:18,"#ffe29a",95,0.8);
+  burst(cx,cy,8,"rgba(255,247,234,.95)",60,0.6);
+  ring(hx,hy,"rgba(255,209,102,.95)");
+  G.coinFlies.push({x:hx,y:hy,t0:now});
+  var fb=$("coinBonus");
+  fb.classList.add("wide");
+  fb.textContent=t("hintShootingCaught");
+  var half=Math.min(140,Math.max(0,W/2-4));
+  fb.style.left=clamp(hx,half,Math.max(half,W-half))+"px";
+  fb.style.top=clamp(hy,44,H-20)+"px";
+  fb.classList.remove("show"); void fb.offsetWidth; fb.classList.add("show");
+  var sc=$("statCoins"); sc.classList.remove("pulse"); void sc.offsetWidth; sc.classList.add("pulse");
+  if(!activeUfos().length&&!bossActive()){
+    setHint("hintShootingCaught");
+    if(G.strokePaused&&!G.drawing) setTimeout(function(){
+      if(G.mode==="playing"&&G.strokePaused&&!activeUfos().length
+         &&G.hintKey==="hintShootingCaught") setHint("hintResume");
+    },1600);
+  }
+  sfxShootingCatch();
+  refreshHUD();
+  return true;
+}
+function drawShootingHead(x,y,ux,uy,alpha,now){
+  var trail=shootingTrailLen();
+  var tailX=x-ux*trail, tailY=y-uy*trail;
+  ctx.save();
+  ctx.lineCap="round";
+  var grad=ctx.createLinearGradient(tailX,tailY,x,y);
+  grad.addColorStop(0,"rgba(255,209,102,0)");
+  grad.addColorStop(1,"rgba(255,209,102,"+(0.5*alpha)+")");
+  ctx.strokeStyle=grad;
+  ctx.lineWidth=reducedMotion?5:7.5;
+  ctx.beginPath(); ctx.moveTo(tailX,tailY); ctx.lineTo(x,y); ctx.stroke();
+  var coreX=x-ux*trail*0.62, coreY=y-uy*trail*0.62;
+  var grad2=ctx.createLinearGradient(coreX,coreY,x,y);
+  grad2.addColorStop(0,"rgba(255,247,234,0)");
+  grad2.addColorStop(1,"rgba(255,247,234,"+(0.85*alpha)+")");
+  ctx.strokeStyle=grad2; ctx.lineWidth=2.6;
+  ctx.beginPath(); ctx.moveTo(coreX,coreY); ctx.lineTo(x,y); ctx.stroke();
+  if(!reducedMotion){ /* a few sparkles drifting off the trail */
+    ctx.fillStyle="rgba(255,226,154,"+(0.8*alpha)+")";
+    [0.35,0.6,0.85].forEach(function(f,i){
+      var off=Math.sin(now/240+i*2.1)*7;
+      ctx.beginPath();
+      ctx.arc(x-ux*trail*f-uy*off,y-uy*trail*f+ux*off,2,0,Math.PI*2);
+      ctx.fill();
+    });
+  }
+  var pulse=reducedMotion?0:Math.sin(now/180)*2.5;
+  ctx.fillStyle="rgba(255,209,102,"+(0.22*alpha)+")";
+  ctx.beginPath(); ctx.arc(x,y,(reducedMotion?16:21)+pulse,0,Math.PI*2); ctx.fill();
+  drawStarShape(x,y,reducedMotion?11:14,-0.4);
+  ctx.fillStyle="rgba(255,209,102,"+alpha+")"; ctx.fill();
+  ctx.strokeStyle="rgba(138,90,16,"+alpha+")"; ctx.lineWidth=1.6; ctx.stroke();
+  ctx.fillStyle="rgba(255,247,234,"+alpha+")";
+  ctx.beginPath(); ctx.arc(x,y,4.5,0,Math.PI*2); ctx.fill();
+  ctx.restore();
+}
+function drawShootingStar(now){
+  var m=G.meteor;
+  if(!m||m.phase!=="active") return;
+  /* gentle fade in and out at the edges of the crossing */
+  var alpha=clamp(Math.min(m.t/0.18,(m.dur-m.t)/0.4),0,1);
+  drawShootingHead(m.x,m.y,m.ux,m.uy,alpha,now);
+}
+
+/* ---------- Pointer drawing ---------- */
+function pointerPos(e){
+  var r=cachedRect||canvas.getBoundingClientRect();
+  return {x:e.clientX-r.left, y:e.clientY-r.top};
+}
+/* Paint the newest segment right now, inside the pointer event, so the
+   tip sits under the finger even if the next animation frame is late.
+   The regular frame redraw clears and repaints the whole scene (with
+   clouds/stars back on top), so this only bridges the gap. Layered
+   strokes give the glow without shadowBlur. No smoothing: the segment
+   ends exactly at the latest reported finger position. */
+function drawTipSegment(a,b){
+  if(!a||!b) return;
+  ctx.save();
+  ctx.lineCap="round"; ctx.lineJoin="round";
+  ctx.strokeStyle="rgba(255,209,102,.30)"; ctx.lineWidth=10;
+  ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
+  ctx.strokeStyle="#f7ecd2"; ctx.lineWidth=3.4;
+  ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
+  ctx.restore();
+}
+var lastWrongAt=0;
+function segmentHitsCloud(a,b){
+  var segLen=dist(a.x,a.y,b.x,b.y);
+  var steps=Math.max(1,Math.ceil(segLen/7));
+  for(var i=1;i<=steps;i++){
+    var x=a.x+(b.x-a.x)*i/steps, y=a.y+(b.y-a.y)*i/steps;
+    if(pointInCloud(x,y)) return true;
+  }
+  return false;
+}
+function tryCapture(p){
+  var target=G.stars[G.next];
+  if(target&&bossLocked()&&G.next===G.stars.length-1
+     &&dist(p.x,p.y,target.x,target.y)<=hitR()){
+    /* The Mothership holds the last star: shake, remind, no capture. */
+    var nowL=performance.now();
+    target.shakeUntil=nowL+380;
+    if(nowL-lastWrongAt>700){
+      lastWrongAt=nowL;
+      setHint("hintBossLocked",true); sfxWrong();
+    }
+    return false;
+  }
+  if(target && dist(p.x,p.y,target.x,target.y)<=hitR()){
+    var lastPt=G.path[G.path.length-1];
+    if(lastPt) segmentCatchesShooting(lastPt,target);
+    pushPathPoint(target.x,target.y);
+    G.next++; renderSeq(); sfxCapture(G.next-1); /* bell rises with the sequence */
+    burst(target.x,target.y,14,"#ffe29a",85,0.65);
+    ring(target.x,target.y,"rgba(255,209,102,.95)");
+    if(G.next>=G.stars.length){ completeDelivery(); return true; }
+    if(G.next===2) queueCoach("cloud"); /* first link made: meet the clouds */
+  }
+  return false;
+}
+canvas.addEventListener("pointerdown",function(e){
+  e.preventDefault();
+  cachedRect=canvas.getBoundingClientRect();
+  if(G.coach) return; /* reading a tip: the sky waits */
+  if(G.mode==="reveal"){ /* tap skips the delivery sequence */
+    if(G.coachQueue.length){ G.revealExpired=true; maybeShowCoach(); }
+    else advanceReveal();
+    return;
+  }
+  if(G.mode!=="playing") return;
+  var p=pointerPos(e);
+  /* A deliberate tap on the Mothership counts in her vulnerable
+     window — and never starts a line. */
+  if(bossHit(p)){ tapBoss(p,performance.now()); return; }
+  /* A deliberate tap on the UFO counts — and never starts a line.
+     Dragging the line through it (pointermove) does not count. */
+  var tappedUfo=ufoHit(p);
+  if(tappedUfo){ tapUfo(tappedUfo,p); return; }
+  /* A direct tap on the shooting star's head catches her too,
+     and never starts (or resumes) a line. */
+  if(shootingHeadAt(p)){ catchShootingStar(p.x,p.y); return; }
+  /* A press on a cloud never starts (or resumes) the line: it is the
+     first half of a possible double-tap to dissipate it. Whether it
+     counts as a deliberate tap is decided on release. */
+  var tappedCloud=cloudAt(p.x,p.y);
+  if(tappedCloud){
+    G.pendingCloudTap={cloud:tappedCloud, id:e.pointerId, x:p.x, y:p.y, at:performance.now()};
+    return;
+  }
+  if(G.drawing) return;                        /* second finger elsewhere: ignore */
+  var first=G.stars[0];
+  if(G.next===0 && dist(p.x,p.y,first.x,first.y)<=hitR()){
+    canvas.setPointerCapture(e.pointerId);
+    G.activePointer=e.pointerId;
+    G.drawing=true; G.path=[{x:first.x,y:first.y,cum:0}]; G.pathLen=0;
+    pushPathPoint(p.x,p.y);
+    drawTipSegment(first,p);
+    G.next=1; renderSeq();
+    var caughtAtStart=segmentCatchesShooting(first,p);
+    if(!caughtAtStart&&!activeUfos().length) setHint("hintDraw");
+    sfxCapture(0);
+    burst(first.x,first.y,10,"#ffe29a",70,0.55);
+    ring(first.x,first.y,"rgba(255,209,102,.95)");
+    if(G.stars.length===1) completeDelivery();
+  } else if(G.strokePaused && G.next>0){
+    /* Resume a line the UFO interrupted, from its glowing tip. */
+    var tip=G.path[G.path.length-1]||G.stars[G.next-1];
+    var lastStar=G.stars[G.next-1];
+    if(dist(p.x,p.y,tip.x,tip.y)<=hitR()*1.25 ||
+       dist(p.x,p.y,lastStar.x,lastStar.y)<=hitR()*1.25){
+      var caughtOnResume=segmentCatchesShooting(tip,p);
+      if(segmentHitsCloud(tip,p)){ breakOnCloud(); return; }
+      canvas.setPointerCapture(e.pointerId);
+      G.activePointer=e.pointerId;
+      G.drawing=true; G.strokePaused=false;
+      if(dist(tip.x,tip.y,p.x,p.y)>2) pushPathPoint(p.x,p.y);
+      drawTipSegment(tip,p);
+      if(!caughtOnResume&&!activeUfos().length) setHint("hintDraw");
+      tryCapture(p);
+    } else {
+      lastStar.shakeUntil=performance.now()+350;
+      if(!activeUfos().length) setHint("hintResume",true);
+    }
+  } else if(G.next===0){
+    /* tapped elsewhere: gentle nudge toward star 1 */
+    first.shakeUntil=performance.now()+350;
+    if(!activeUfos().length) setHint("hintStart");
+  }
+},{passive:false});
+canvas.addEventListener("pointermove",function(e){
+  e.preventDefault();
+  if(G.pendingCloudTap&&e.pointerId===G.pendingCloudTap.id){
+    var pp=pointerPos(e);
+    /* Sliding away turns the press into a drag, not a tap. */
+    if(dist(pp.x,pp.y,G.pendingCloudTap.x,G.pendingCloudTap.y)>16)
+      G.pendingCloudTap=null;
+    return;
+  }
+  if(G.mode!=="playing"||!G.drawing) return;
+  if(G.activePointer!==null&&e.pointerId!==G.activePointer) return;
+  /* Every coalesced sub-point is processed in order (cloud/star
+     collision follows the real finger path) and the tip is painted
+     immediately at the last one: no frame queue, no chasing. */
+  var events=(e.getCoalescedEvents&&e.getCoalescedEvents())||null;
+  if(!events||!events.length) events=[e];
+  for(var i=0;i<events.length;i++){
+    if(G.mode!=="playing"||!G.drawing) break; /* captured/coach/cloud ended it */
+    var isLast=(i===events.length-1);
+    var p=pointerPos(events[i]);
+    var last=G.path[G.path.length-1];
+    if(!last) break;
+    var segLen=dist(last.x,last.y,p.x,p.y);
+    if(segLen<(isLast?1.2:2.6)){
+      if(isLast&&tryCapture(p)) return;
+      continue;
+    }
+    segmentCatchesShooting(last,p); /* through head/trail: +5 coins */
+    if(segmentHitsCloud(last,p)){ breakOnCloud(); return; }
+    pushPathPoint(p.x,p.y);
+    drawTipSegment(last,p);
+    if(tryCapture(p)) return;
+    if(!isLast) continue;
+    var nowTrail=performance.now();
+    if(nowTrail-G.lastTrailAt>(LOW_POWER?90:55)){ /* discreet sparkles off the glowing ink */
+      G.lastTrailAt=nowTrail;
+      burst(p.x,p.y,LOW_POWER?1:2,"rgba(255,226,154,.9)",26,0.5);
+    }
+    /* wrong star: ignore + shake */
+    var now=performance.now();
+    for(var j=G.next+1;j<G.stars.length;j++){
+      var s=G.stars[j];
+      if(dist(p.x,p.y,s.x,s.y)<=hitR()*0.8 && now-lastWrongAt>450){
+        s.shakeUntil=now+400; lastWrongAt=now;
+        setHint(bossLocked()&&j===G.stars.length-1?"hintBossLocked":"hintWrong",true); sfxWrong();
+        setTimeout(function(){
+          if(G.mode!=="playing") return;
+          if(activeUfos().length) setHint(ufoHintKey(),true);
+          else if(bossActive()&&G.boss.phase==="vulnerable") setHint("hintBossVuln",true);
+          else if(G.drawing) setHint("hintDraw");
+        },900);
+        break;
+      }
+    }
+  }
+},{passive:false});
+function endStroke(e){
+  if(e&&e.preventDefault) e.preventDefault();
+  if(e&&G.pendingCloudTap&&e.pointerId===G.pendingCloudTap.id){
+    var pend=G.pendingCloudTap; G.pendingCloudTap=null;
+    var p=pointerPos(e), now=performance.now();
+    /* Deliberate tap: quick press, released near where it landed.
+       Dragging the line into a cloud never reaches this path. */
+    if(G.mode==="playing"&&now-pend.at<=400&&dist(p.x,p.y,pend.x,pend.y)<=16)
+      registerCloudTap(pend.cloud,now);
+    return;
+  }
+  if(e&&G.activePointer!==null&&e.pointerId!==G.activePointer) return;
+  if(G.mode!=="playing"||!G.drawing) return;
+  G.drawing=false; G.activePointer=null;
+  var ufoActive=activeUfos().length>0;
+  /* Lifting the finger to tap the UFO — or the Mothership in her
+     vulnerable window — must not lose the line; one grace release
+     is kept after a UFO flees, too. */
+  if(G.next>0&&(ufoActive||bossActive()||G.resumeGrace>0)){
+    if(ufoActive||bossActive()) G.strokeInterrupted=true; else G.resumeGrace--;
+    G.strokePaused=true;
+    if(!ufoActive&&bossActive()&&G.boss.phase==="vulnerable")
+      setHint("hintBossVuln",true);
+    else if(!ufoActive&&!bossActive()) setHint("hintResume");
+    return;
+  }
+  resetStroke();
+  setHint("hintReleased");
+}
+canvas.addEventListener("pointerup",endStroke,{passive:false});
+canvas.addEventListener("pointercancel",function(e){
+  if(G.pendingCloudTap&&e.pointerId===G.pendingCloudTap.id) G.pendingCloudTap=null;
+  endStroke(e);
+},{passive:false});
+
+/* ---------- Drawing ---------- */
+function drawStarShape(x,y,r,rot){
+  ctx.beginPath();
+  for(var i=0;i<10;i++){
+    var rad=i%2===0?r:r*0.48, a=rot+i*Math.PI/5-Math.PI/2;
+    var px=x+Math.cos(a)*rad, py=y+Math.sin(a)*rad;
+    if(i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+  }
+  ctx.closePath();
+}
+function wobblyLine(points,seed){
+  /* hand-drawn feel: slight perpendicular jitter on intermediate points */
+  ctx.beginPath();
+  points.forEach(function(p,i){
+    var jx=Math.sin(seed+i*2.7)*1.4, jy=Math.cos(seed+i*3.1)*1.4;
+    if(i===0) ctx.moveTo(p[0]+jx,p[1]+jy); else ctx.lineTo(p[0]+jx,p[1]+jy);
+  });
+  ctx.stroke();
+}
+function strokePathPortion(fromLen,toLen){
+  if(G.path.length<2||toLen<=fromLen) return;
+  var started=false;
+  ctx.beginPath();
+  for(var i=1;i<G.path.length;i++){
+    var a=G.path[i-1], b=G.path[i];
+    var segStart=a.cum||0, segEnd=(b.cum!=null?b.cum:segStart), seg=segEnd-segStart;
+    if(segEnd<=fromLen||segStart>=toLen) continue;
+    var f1=seg>0?clamp((fromLen-segStart)/seg,0,1):0;
+    var f2=seg>0?clamp((toLen-segStart)/seg,0,1):1;
+    var x1=a.x+(b.x-a.x)*f1, y1=a.y+(b.y-a.y)*f1;
+    var x2=a.x+(b.x-a.x)*f2, y2=a.y+(b.y-a.y)*f2;
+    if(!started){ ctx.moveTo(x1,y1); started=true; }
+    ctx.lineTo(x2,y2);
+  }
+  if(started) ctx.stroke();
+}
+function drawUfo(u,now){
+  var s=ufoScale();
+  var shake=(now<u.shakeUntil&&!reducedMotion)?Math.sin(now/24)*5:0;
+  var x=u.renderX+shake, y=u.renderY;
+
+  /* tractor beam down to the erasure frontier */
+  if(u.phase!=="flee"){
+    var bt=beamTarget(u);
+    var flick=reducedMotion?0.16:0.13+0.05*Math.sin(now/90);
+    var grad=ctx.createLinearGradient(x,y,bt.x,bt.y);
+    grad.addColorStop(0,"rgba(140,232,195,"+(flick+0.10)+")");
+    grad.addColorStop(1,"rgba(140,232,195,"+flick+")");
+    ctx.fillStyle=grad;
+    ctx.beginPath();
+    ctx.moveTo(x-16*s,y+16*s);
+    ctx.lineTo(x+16*s,y+16*s);
+    ctx.lineTo(bt.x+30,bt.y);
+    ctx.lineTo(bt.x-30,bt.y);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle="rgba(140,232,195,.28)";
+    ctx.beginPath(); ctx.ellipse(bt.x,bt.y,30,9,0,0,Math.PI*2); ctx.fill();
+    /* stolen light sparkles rising through the beam */
+    ctx.fillStyle="rgba(255,209,102,.9)";
+    for(var i=0;i<5;i++){
+      var f=((now/700)+i/5+u.seed)%1;
+      var px=bt.x+(x-bt.x)*f+Math.sin(now/200+i*2.4)*10*(1-f);
+      var py=bt.y+(y+16*s-bt.y)*f;
+      ctx.globalAlpha=0.35+0.6*f;
+      ctx.beginPath(); ctx.arc(px,py,2.2,0,Math.PI*2); ctx.fill();
+    }
+    ctx.globalAlpha=1;
+  }
+
+  /* shrinking window ring */
+  if(u.phase!=="flee"){
+    var remain=u.phase==="warn"?1:1-ufoProgress(u);
+    ctx.strokeStyle=remain<0.3?"rgba(255,123,123,.95)":"rgba(255,209,102,.85)";
+    ctx.lineWidth=4; ctx.lineCap="round";
+    ctx.beginPath();
+    ctx.arc(x,y,60*s,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.max(remain,0.001));
+    ctx.stroke();
+  }
+
+  ctx.save();
+  ctx.translate(x,y);
+  var tilt=(reducedMotion?0:Math.sin(now/620+u.seed)*0.06)+(u.phase==="flee"?u.spin:0);
+  ctx.rotate(tilt);
+  ctx.scale(s,s);
+  /* dome + pilot */
+  ctx.fillStyle="rgba(140,232,195,.5)";
+  ctx.strokeStyle="rgba(230,255,245,.85)"; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.arc(0,-6,30,Math.PI,0); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle="#8ce8c3";
+  ctx.beginPath(); ctx.ellipse(0,-16,13,15,0,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle="#2c6e57"; ctx.lineWidth=2; ctx.lineCap="round";
+  ctx.beginPath(); ctx.moveTo(0,-30); ctx.lineTo(0,-38); ctx.stroke();
+  ctx.fillStyle="#ff8fa3";
+  ctx.beginPath(); ctx.arc(0,-40,3.4,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle="#17352b";
+  ctx.beginPath(); ctx.ellipse(-5.5,-16,2.6,4.2,-0.35,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(5.5,-16,2.6,4.2,0.35,0,Math.PI*2); ctx.fill();
+  /* saucer */
+  var body=ctx.createLinearGradient(0,-10,0,24);
+  body.addColorStop(0,"#d9d4f2"); body.addColorStop(0.55,"#9a92c4"); body.addColorStop(1,"#5d568c");
+  ctx.fillStyle=body;
+  ctx.strokeStyle="#3d3666"; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.ellipse(0,4,62,20,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle="#4a4278";
+  ctx.beginPath(); ctx.ellipse(0,14,38,11,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
+  /* the three lights: one dies per tap */
+  var lightCols=["#ff8fa3","#ffd166","#8ce8c3"];
+  [-36,0,36].forEach(function(lx,i){
+    var lit=i<3-u.taps;
+    if(lit){
+      ctx.globalAlpha=0.28; ctx.fillStyle=lightCols[i];
+      ctx.beginPath(); ctx.arc(lx,7,13.5,0,Math.PI*2); ctx.fill();
+      ctx.globalAlpha=1;
+    }
+    ctx.fillStyle=lit?lightCols[i]:"#333a5e";
+    ctx.strokeStyle=lit?"#fff3d6":"rgba(201,194,232,.5)";
+    ctx.lineWidth=1.8;
+    ctx.beginPath(); ctx.arc(lx,7,8.5,0,Math.PI*2); ctx.fill(); ctx.stroke();
+    if(!lit){
+      ctx.strokeStyle="rgba(201,194,232,.75)"; ctx.lineWidth=2; ctx.lineCap="round";
+      ctx.beginPath();
+      ctx.moveTo(lx-3.5,3.5); ctx.lineTo(lx+3.5,10.5);
+      ctx.moveTo(lx+3.5,3.5); ctx.lineTo(lx-3.5,10.5);
+      ctx.stroke();
+    }
+  });
+  ctx.restore();
+
+  if(now<(u.flashUntil||0)){ /* hit flash */
+    ctx.save(); ctx.globalAlpha=0.55;
+    ctx.fillStyle="#fff7ea";
+    ctx.beginPath(); ctx.ellipse(x,y,64*s,34*s,0,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+  /* warning mark while it swoops in */
+  if(u.phase==="warn"){
+    var wob=reducedMotion?1:1+Math.sin(now/130)*0.14;
+    ctx.save();
+    ctx.translate(x,y-62*s); ctx.scale(wob,wob);
+    ctx.fillStyle="#ffd166";
+    ctx.strokeStyle="#8a5a10"; ctx.lineWidth=1.6;
+    ctx.font="900 30px Georgia, serif";
+    ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.strokeText("!",0,0); ctx.fillText("!",0,0);
+    ctx.restore();
+  }
+}
+/* The Mothership: big sister of the little UFOs, same hand-drawn
+   shapes, layered strokes instead of shadowBlur. She hovers in the
+   reserved top band with the stolen envelope in her beam, a visible
+   shield while minions fly, and one life light per tap she can take. */
+function drawBoss(now){
+  var b=G.boss;
+  if(!b||b.phase==="gone") return;
+  var g=bossGeom(), s=g.s;
+  var shake=(now<b.shakeUntil&&!reducedMotion)?Math.sin(now/22)*6:0;
+  var bob=(reducedMotion||b.phase==="fleeing")?0:Math.sin(now/680+b.seed)*4;
+  var x=g.cx+shake, y=g.cy+bob;
+  var tilt=reducedMotion?0:Math.sin(now/900+b.seed)*0.035
+    +(b.phase==="fleeing"?b.fleeT*0.55*(b.fleeVx<0?-1:1):0);
+
+  /* beam + stolen envelope (dropped, fading, once she flees) */
+  var envBob=reducedMotion?0:Math.sin(now/520+b.seed)*3;
+  var envX=g.envX, envY=g.envY+envBob, envAlpha=1, envRot=-0.08;
+  if(b.phase==="fleeing"){
+    envY=g.envY+b.envDropT*135;
+    envAlpha=1-b.envDropT;
+    envRot=-0.08+b.envDropT*0.7;
+  }
+  if(envAlpha>0.02){
+    ctx.save();
+    ctx.globalAlpha=envAlpha;
+    if(b.phase!=="fleeing"){
+      var flick=reducedMotion?0.15:0.12+0.05*Math.sin(now/110);
+      var grad=ctx.createLinearGradient(x,y,envX,envY);
+      grad.addColorStop(0,"rgba(140,232,195,"+(flick+0.12)+")");
+      grad.addColorStop(1,"rgba(140,232,195,"+flick+")");
+      ctx.fillStyle=grad;
+      ctx.beginPath();
+      ctx.moveTo(x-30*s,y+20*s); ctx.lineTo(x+30*s,y+20*s);
+      ctx.lineTo(envX+34*s,envY); ctx.lineTo(envX-34*s,envY);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle="rgba(255,209,102,.9)";
+      for(var i=0;i<5;i++){
+        var f=((now/800)+i/5+b.seed)%1;
+        var px=envX+(x-envX)*f+Math.sin(now/210+i*2.4)*12*(1-f);
+        var py=envY+(y+20*s-envY)*f;
+        ctx.globalAlpha=envAlpha*(0.3+0.65*f);
+        ctx.beginPath(); ctx.arc(px,py,2.3,0,Math.PI*2); ctx.fill();
+      }
+      ctx.globalAlpha=envAlpha;
+    }
+    ctx.translate(envX,envY); ctx.rotate(envRot); ctx.scale(s,s);
+    ctx.fillStyle="rgba(255,209,102,.32)";
+    ctx.beginPath(); ctx.rect(-33,-24,66,48); ctx.fill();
+    ctx.fillStyle="#f6e8c8"; ctx.strokeStyle="#b97a12"; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.rect(-26,-17,52,34); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle="rgba(61,44,78,.65)";
+    ctx.beginPath(); ctx.moveTo(-26,-17); ctx.lineTo(0,3); ctx.lineTo(26,-17); ctx.stroke();
+    ctx.fillStyle="#b03a4b";
+    ctx.beginPath(); ctx.arc(0,3,5.5,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+
+  ctx.save();
+  ctx.translate(x,y); ctx.rotate(tilt); ctx.scale(s,s);
+  /* dome + pilot */
+  ctx.fillStyle="rgba(140,232,195,.5)";
+  ctx.strokeStyle="rgba(230,255,245,.85)"; ctx.lineWidth=2.2;
+  ctx.beginPath(); ctx.arc(0,-10,52,Math.PI,0); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle="#8ce8c3";
+  ctx.beginPath(); ctx.ellipse(0,-27,22,26,0,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle="#2c6e57"; ctx.lineWidth=2.4; ctx.lineCap="round";
+  ctx.beginPath(); ctx.moveTo(0,-52); ctx.lineTo(0,-64); ctx.stroke();
+  ctx.fillStyle="#ff8fa3";
+  ctx.beginPath(); ctx.arc(0,-67,5.5,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle="#17352b";
+  ctx.beginPath(); ctx.ellipse(-9,-27,4.4,7.2,-0.35,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(9,-27,4.4,7.2,0.35,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle="#2c6e57"; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.arc(0,-14,6,Math.PI*0.15,Math.PI*0.85); ctx.stroke();
+  /* saucer */
+  var body=ctx.createLinearGradient(0,-16,0,42);
+  body.addColorStop(0,"#e3def5"); body.addColorStop(0.55,"#9a92c4"); body.addColorStop(1,"#554e86");
+  ctx.fillStyle=body; ctx.strokeStyle="#3d3666"; ctx.lineWidth=2.4;
+  ctx.beginPath(); ctx.ellipse(0,6,118,34,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle="#4a4278";
+  ctx.beginPath(); ctx.ellipse(0,24,72,19,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
+  /* life lights: one goes out per tap landed */
+  var n=b.maxHealth;
+  var spacing=n>1?Math.min(17,160/(n-1)):0;
+  var lr=clamp(spacing*0.34,2.4,6);
+  var lightCols=["#ff8fa3","#ffd166","#8ce8c3"];
+  for(var li=0;li<n;li++){
+    var lx=n>1?-spacing*(n-1)/2+li*spacing:0;
+    var lit=li<n-b.damage;
+    if(lit){
+      ctx.globalAlpha=0.26; ctx.fillStyle=lightCols[li%3];
+      ctx.beginPath(); ctx.arc(lx,12,lr*2.1,0,Math.PI*2); ctx.fill();
+      ctx.globalAlpha=1;
+    }
+    ctx.fillStyle=lit?lightCols[li%3]:"#2e3357";
+    ctx.strokeStyle=lit?"#fff3d6":"rgba(201,194,232,.5)";
+    ctx.lineWidth=1.6;
+    ctx.beginPath(); ctx.arc(lx,12,lr,0,Math.PI*2); ctx.fill(); ctx.stroke();
+  }
+  ctx.restore();
+
+  /* shield bubble while minions fly; flickers out as it drops */
+  if(b.phase==="minions"||b.phase==="dropping"){
+    var dropF=b.phase==="dropping"?clamp(b.dropTimer/0.65,0,1):1;
+    var flicker=(b.phase==="dropping"&&!reducedMotion)
+      ?(Math.sin(now/45)>0?1:0.35):1;
+    var flash=now<b.shieldFlashUntil?0.22:0;
+    ctx.save();
+    ctx.globalAlpha=dropF*flicker;
+    ctx.fillStyle="rgba(140,232,195,"+(0.09+flash)+")";
+    ctx.beginPath(); ctx.ellipse(x,y-10*s,g.rx+24*s,58*s,0,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle="rgba(140,232,195,.85)"; ctx.lineWidth=2.6;
+    ctx.setLineDash([9,7]); ctx.lineDashOffset=reducedMotion?0:-(now/60)%16;
+    ctx.beginPath(); ctx.ellipse(x,y-10*s,g.rx+24*s,58*s,0,0,Math.PI*2); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.strokeStyle="rgba(230,255,245,.5)"; ctx.lineWidth=2;
+    ctx.beginPath();
+    ctx.ellipse(x,y-10*s,g.rx+13*s,50*s,0,Math.PI*1.08,Math.PI*1.52);
+    ctx.stroke();
+    ctx.restore();
+  }
+  /* vulnerable: gold countdown ring + a clear "now!" mark */
+  if(b.phase==="vulnerable"){
+    var remain=clamp(b.vulnLeft/BOSS_VULN_SECS,0,1);
+    var pulse=reducedMotion?0:Math.sin(now/200)*3;
+    ctx.strokeStyle=remain<0.3?"rgba(255,123,123,.95)":"rgba(255,209,102,.95)";
+    ctx.lineWidth=4.5; ctx.lineCap="round";
+    ctx.beginPath();
+    ctx.ellipse(x,y-10*s,g.rx+22*s+pulse,56*s+pulse*0.6,0,
+      -Math.PI/2,-Math.PI/2+Math.PI*2*Math.max(remain,0.001));
+    ctx.stroke();
+    var wob=reducedMotion?1:1+Math.sin(now/140)*0.13;
+    ctx.save();
+    ctx.translate(x+g.rx+16*s,y-58*s); ctx.scale(wob,wob);
+    ctx.fillStyle="#ffd166"; ctx.strokeStyle="#8a5a10"; ctx.lineWidth=1.6;
+    ctx.font="900 34px Georgia, serif";
+    ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.strokeText("!",0,0); ctx.fillText("!",0,0);
+    ctx.restore();
+  }
+  if(now<b.flashUntil){ /* hit flash */
+    ctx.save(); ctx.globalAlpha=0.5;
+    ctx.fillStyle="#fff7ea";
+    ctx.beginPath(); ctx.ellipse(x,y-8*s,g.rx+6*s,50*s,0,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+}
+function r0ghost(){ return starR(); }
+function draw(now){
+  ctx.clearRect(0,0,W,H);
+  ctx.drawImage(bgCanvas,0,0,W,H); /* moon + hills, pre-rendered */
+
+  /* background stars */
+  G.bgStars.forEach(function(s){
+    var a=reducedMotion?0.7:0.45+0.4*Math.sin(now/900*s.sp+s.ph);
+    ctx.globalAlpha=Math.max(0.12,a);
+    ctx.fillStyle="#f7ecd2";
+    ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,Math.PI*2); ctx.fill();
+  });
+  ctx.globalAlpha=1;
+
+  var mx=W-52,my=52; /* moon centre, for the envelope flight */
+
+  if(!G.shape) return;
+  var revealing=(G.mode==="reveal");
+
+  /* revealed constellation detail */
+  if(revealing && G.xf){
+    ctx.strokeStyle="rgba(247,236,210,.9)"; ctx.lineWidth=2.4; ctx.lineCap="round"; ctx.lineJoin="round";
+    G.shape.detail.forEach(function(line,li){
+      wobblyLine(line.map(function(p){ return G.xf(p,null); }), li*1.7);
+    });
+    /* glow behind */
+    ctx.save(); ctx.globalCompositeOperation="lighter";
+    var grad=ctx.createRadialGradient(W/2,H/2,10,W/2,H/2,Math.min(W,H)*0.55);
+    grad.addColorStop(0,"rgba(255,209,102,.20)"); grad.addColorStop(1,"rgba(255,209,102,0)");
+    ctx.fillStyle=grad; ctx.fillRect(0,0,W,H); ctx.restore();
+    /* the envelope flies up to the Moon, trailing light */
+    var ef=reducedMotion?1:clamp((now-G.revealStart-450)/950,0,1);
+    if(ef>0&&ef<1){
+      var ee=ef<0.5?2*ef*ef:1-Math.pow(-2*ef+2,2)/2;
+      var ex=W/2+(mx-W/2)*ee, ey=H*0.62+(my-H*0.62)*ee-Math.sin(ef*Math.PI)*46;
+      var es=1-ef*0.55;
+      if(now-G.lastEnvTrail>60){ G.lastEnvTrail=now; burst(ex,ey,2,"rgba(255,209,102,.9)",24,0.7); }
+      ctx.save(); ctx.translate(ex,ey); ctx.rotate(-0.25+ef*0.5); ctx.scale(es,es);
+      ctx.fillStyle="rgba(255,209,102,.30)";
+      ctx.beginPath(); ctx.rect(-38,-27,76,54); ctx.fill();
+      ctx.fillStyle="#f6e8c8"; ctx.strokeStyle="#b97a12"; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.rect(-30,-20,60,40); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle="rgba(61,44,78,.65)";
+      ctx.beginPath(); ctx.moveTo(-30,-20); ctx.lineTo(0,4); ctx.lineTo(30,-20); ctx.stroke();
+      ctx.fillStyle="#b03a4b"; ctx.beginPath(); ctx.arc(0,4,6,0,Math.PI*2); ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  /* level 1 ghost guide: an animated dotted path from star 1 to star 2,
+     gone as soon as the first stars are linked */
+  if(G.mode==="playing"&&G.level===1&&!G.replay&&G.next<2&&G.stars.length>1){
+    var ga=G.stars[0], gb=G.stars[1];
+    ctx.strokeStyle="rgba(255,209,102,.85)"; ctx.lineWidth=3.4; ctx.lineCap="round";
+    ctx.setLineDash([2,10]); ctx.lineDashOffset=reducedMotion?0:-(now/28)%12;
+    ctx.beginPath(); ctx.moveTo(ga.x,ga.y); ctx.lineTo(gb.x,gb.y); ctx.stroke();
+    ctx.setLineDash([]); ctx.lineDashOffset=0;
+    if(!reducedMotion){
+      var gf=(now%1500)/1500;
+      var gx=ga.x+(gb.x-ga.x)*gf, gy=ga.y+(gb.y-ga.y)*gf;
+      ctx.fillStyle="rgba(255,209,102,.35)";
+      ctx.beginPath(); ctx.arc(gx,gy,10,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle="#fff3d6";
+      ctx.beginPath(); ctx.arc(gx,gy,5,0,Math.PI*2); ctx.fill();
+    }
+    [ga,gb].forEach(function(gs,gi){
+      var gp=reducedMotion?0:Math.sin(now/240+gi*1.4)*3.5;
+      ctx.strokeStyle="rgba(255,209,102,.9)"; ctx.lineWidth=2.5; ctx.setLineDash([5,6]);
+      ctx.beginPath(); ctx.arc(gs.x,gs.y,r0ghost()+11+gp,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]);
+    });
+  }
+  /* ideal path hint (faint, only before starting) */
+  if(G.mode==="playing" && !G.drawing && G.next===0){
+    ctx.strokeStyle="rgba(247,236,210,.16)"; ctx.lineWidth=2; ctx.setLineDash([2,9]); ctx.lineCap="round";
+    ctx.beginPath();
+    G.stars.forEach(function(s,i){ if(i===0)ctx.moveTo(s.x,s.y); else ctx.lineTo(s.x,s.y); });
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  /* player's stroke (the UFO's beam eats it from the start;
+     the stolen part lingers as a faint ghost until restored) */
+  if(G.path.length>1 && (G.drawing||revealing||G.strokePaused)){
+    var erased=revealing?0:totalErasedLen();
+    if(erased>1){
+      ctx.strokeStyle="rgba(255,143,163,.38)";
+      ctx.lineWidth=3; ctx.lineCap="round"; ctx.lineJoin="round";
+      ctx.setLineDash([2,8]);
+      strokePathPortion(0,erased);
+      ctx.setLineDash([]);
+    }
+    var lightF=revealing?clamp((now-G.revealStart)/700,0,1):0;
+    ctx.lineCap="round"; ctx.lineJoin="round";
+    /* luminous ink via a wide translucent under-stroke: same glow,
+       a fraction of shadowBlur's cost on a phone GPU */
+    ctx.strokeStyle=revealing?"rgba(255,209,102,.34)":"rgba(255,209,102,.26)";
+    ctx.lineWidth=revealing?11+6*lightF:10;
+    strokePathPortion(erased,G.pathLen);
+    ctx.strokeStyle=revealing?"#ffd166":"#f7ecd2";
+    ctx.lineWidth=3.4+(revealing?2.2*lightF:0);
+    strokePathPortion(erased,G.pathLen);
+    if(revealing&&G.pathLen>1){ /* a bead of light runs along the lit path */
+      var bead=pointAtLen(G.pathLen*clamp((now-G.revealStart)/900,0,1));
+      ctx.fillStyle="rgba(255,209,102,.40)";
+      ctx.beginPath(); ctx.arc(bead.x,bead.y,11,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle="#fff7ea";
+      ctx.beginPath(); ctx.arc(bead.x,bead.y,5.5,0,Math.PI*2); ctx.fill();
+    }
+    if(G.strokePaused&&!revealing){
+      var tip=G.path[G.path.length-1];
+      var pulse=reducedMotion?0:Math.sin(now/280)*3;
+      ctx.strokeStyle="rgba(255,209,102,.95)"; ctx.lineWidth=2.5; ctx.setLineDash([4,5]);
+      ctx.beginPath(); ctx.arc(tip.x,tip.y,15+pulse,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle="#ffd166";
+      ctx.beginPath(); ctx.arc(tip.x,tip.y,4,0,Math.PI*2); ctx.fill();
+    }
+  }
+  /* completed segments stay lit during reveal even if path was trimmed */
+  if(revealing){
+    ctx.strokeStyle="#ffd166"; ctx.lineWidth=3; ctx.lineJoin="round"; ctx.lineCap="round";
+    ctx.beginPath();
+    G.stars.forEach(function(s,i){ if(i===0)ctx.moveTo(s.x,s.y); else ctx.lineTo(s.x,s.y); });
+    ctx.stroke();
+  }
+
+  /* clouds (above path, below stars) */
+  G.clouds.forEach(function(c){
+    var prog=c.dissipating?clamp((now-c.dissipating)/650,0,1):0;
+    if(prog>=1) return;
+    ctx.save();
+    if(c.dissipating) ctx.globalAlpha=1-prog;
+    if(!c.dissipating&&now<c.tapFlashUntil){
+      /* first tap landed: a gold ring invites the second */
+      ctx.strokeStyle="rgba(255,209,102,.95)"; ctx.lineWidth=2.5; ctx.setLineDash([5,6]);
+      ctx.beginPath();
+      ctx.ellipse(c.x,c.y,c.rx+10,c.ry+12,0,0,Math.PI*2);
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+    var spread=1+prog*0.85;
+    ctx.translate(c.x,c.y); ctx.scale(spread,spread); ctx.translate(-c.x,-c.y);
+    ctx.fillStyle="rgba(201,194,232,.30)";
+    ctx.strokeStyle="rgba(230,224,255,.75)"; ctx.lineWidth=2;
+    var puffs=[[-0.55,0.12,0.52],[-0.2,-0.28,0.62],[0.22,-0.34,0.58],[0.58,0.1,0.5],[0,0.22,0.66]];
+    puffs.forEach(function(pf){
+      ctx.beginPath();
+      ctx.ellipse(c.x+pf[0]*c.rx, c.y+pf[1]*c.ry*1.6, pf[2]*c.rx, pf[2]*c.ry*1.5, 0, 0, Math.PI*2);
+      ctx.fill();
+    });
+    ctx.beginPath();
+    ctx.ellipse(c.x,c.y,c.rx,c.ry,0,Math.PI*0.08,Math.PI*0.92);
+    ctx.stroke();
+    /* sleepy face */
+    ctx.strokeStyle="rgba(61,44,78,.55)"; ctx.lineWidth=2; ctx.lineCap="round";
+    [-0.22,0.22].forEach(function(off){
+      ctx.beginPath();
+      ctx.arc(c.x+off*c.rx, c.y-2, 5, Math.PI*0.15, Math.PI*0.85);
+      ctx.stroke();
+    });
+    if(c.dissipating){
+      /* stolen light sparkles as the cloud comes apart */
+      ctx.fillStyle="rgba(255,209,102,.95)";
+      for(var si=0;si<7;si++){
+        var ang=si/7*Math.PI*2+c.seed;
+        var sx=c.x+Math.cos(ang)*c.rx*(0.4+prog*0.8);
+        var sy=c.y+Math.sin(ang)*c.ry*(0.6+prog)-prog*26;
+        ctx.beginPath(); ctx.arc(sx,sy,2.6*(1-prog)+0.6,0,Math.PI*2); ctx.fill();
+      }
+    }
+    ctx.restore();
+  });
+
+  /* bonus shooting star: above the clouds, below the target
+     stars, so she never hides a number the player needs */
+  drawShootingStar(now);
+
+  /* target stars */
+  var r=starR();
+  G.stars.forEach(function(s,i){
+    var shake=(now<s.shakeUntil)?Math.sin(now/28)*4:0;
+    var x=s.x+shake, y=s.y;
+    var isNext=(i===G.next&&G.mode==="playing");
+    var isDone=(i<G.next||revealing);
+    if(isNext){
+      var pulse=reducedMotion?0:Math.sin(now/260)*4;
+      ctx.strokeStyle="rgba(255,209,102,.9)"; ctx.lineWidth=2.5; ctx.setLineDash([5,6]);
+      ctx.beginPath(); ctx.arc(x,y,r+13+pulse,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]);
+    }
+    var twF=(revealing&&!reducedMotion)?1+Math.sin(now/190+i*1.7)*0.09:1;
+    var sRot=Math.sin(i*2.3)*0.16, sRad=(isNext?r*1.14:r)*twF;
+    drawStarShape(x,y,sRad*1.5,sRot); /* cheap halo instead of shadowBlur */
+    ctx.fillStyle=isNext?"rgba(255,209,102,.30)":(isDone?"rgba(255,209,102,.22)":"rgba(255,209,102,.13)");
+    ctx.fill();
+    drawStarShape(x,y,sRad,sRot);
+    ctx.fillStyle=isDone?"#ffe29a":(isNext?"#ffd166":"#e9b84f");
+    ctx.fill();
+    ctx.strokeStyle="#8a5a10"; ctx.lineWidth=1.6; ctx.stroke();
+    /* number + symbol */
+    ctx.fillStyle="#3a2a10";
+    ctx.font="900 "+Math.round(r*0.92)+"px Georgia, serif";
+    ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.fillText(String(s.n),x,y+1);
+    ctx.font="700 "+Math.round(r*0.72)+"px Georgia, serif";
+    ctx.fillStyle="#f7ecd2";
+    ctx.fillText(s.sym,x,y+r+13);
+    if(bossLocked()&&i===G.stars.length-1){
+      /* padlock badge: this star is the Mothership's hostage */
+      ctx.strokeStyle="rgba(255,143,163,.85)"; ctx.lineWidth=2.4;
+      ctx.setLineDash([4,5]);
+      ctx.beginPath(); ctx.arc(x,y,r+10,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]);
+      var lx=x+r*0.82, ly=y-r*0.82;
+      ctx.fillStyle="#f6e8c8";
+      ctx.beginPath(); ctx.arc(lx,ly,13,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle="#b03a4b"; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.arc(lx,ly,13,0,Math.PI*2); ctx.stroke();
+      ctx.lineWidth=2.6; ctx.lineCap="round";
+      ctx.beginPath(); ctx.arc(lx,ly-1.5,4.6,Math.PI,0); ctx.stroke();
+      ctx.fillStyle="#b03a4b";
+      ctx.beginPath(); ctx.rect(lx-6.5,ly-1.5,13,9); ctx.fill();
+      ctx.fillStyle="#f6e8c8";
+      ctx.beginPath(); ctx.arc(lx,ly+3,1.9,0,Math.PI*2); ctx.fill();
+    }
+  });
+
+  drawBoss(now);
+  G.ufos.forEach(function(u){ drawUfo(u,now); });
+
+  drawParticles(now);
+
+  /* coach highlight: ring the thing the tip is about */
+  if(G.coach){
+    var cp=reducedMotion?0:Math.sin(now/230)*4;
+    ctx.strokeStyle="rgba(255,209,102,.95)"; ctx.lineWidth=3; ctx.setLineDash([7,7]);
+    ctx.lineDashOffset=reducedMotion?0:-(now/36)%14;
+    if(G.coach.key==="cloud"&&G.coachCloud&&!G.coachCloud.dissipating){
+      ctx.beginPath();
+      ctx.ellipse(G.coachCloud.x,G.coachCloud.y,G.coachCloud.rx+16+cp,G.coachCloud.ry+20+cp,0,0,Math.PI*2);
+      ctx.stroke();
+    } else if(G.coach.key==="ufo"&&activeUfos().length){
+      var cu=activeUfos()[0];
+      ctx.beginPath(); ctx.arc(cu.renderX,cu.renderY,72*ufoScale()+cp,0,Math.PI*2); ctx.stroke();
+    } else if(G.coach.key==="boss"&&G.boss){
+      var bg=bossGeom();
+      ctx.beginPath();
+      ctx.ellipse(bg.cx,bg.cy-10*bg.s,bg.rx+30*bg.s+cp,64*bg.s+cp,0,0,Math.PI*2);
+      ctx.stroke();
+      var ls=G.stars[G.stars.length-1];
+      if(ls){ ctx.beginPath(); ctx.arc(ls.x,ls.y,starR()+18+cp,0,Math.PI*2); ctx.stroke(); }
+    } else if(G.coach.key==="shooting"){
+      /* preview her where she will cross (or a calm stand-in while
+         reviewing the tutorial), ringed so she is easy to spot */
+      var px,py,pux,puy;
+      if(G.meteor&&G.meteor.phase==="waiting"){
+        /* preview low on her real diagonal, clear of the tip card */
+        var pf=clamp((Math.max(H*0.48,190)-G.meteor.y0)
+          /Math.max(1,G.meteor.y1-G.meteor.y0),0.2,0.8);
+        px=G.meteor.x0+(G.meteor.x1-G.meteor.x0)*pf;
+        py=G.meteor.y0+(G.meteor.y1-G.meteor.y0)*pf;
+        pux=G.meteor.ux; puy=G.meteor.uy;
+      } else if(G.meteor&&G.meteor.phase==="active"){
+        px=G.meteor.x; py=G.meteor.y; pux=G.meteor.ux; puy=G.meteor.uy;
+      } else {
+        px=W*0.52; py=H*0.5; pux=0.82; puy=0.57;
+        var bestD=-1;
+        [0.24,0.52,0.80].forEach(function(fx){
+          [0.36,0.50,0.64].forEach(function(fy){
+            var minD=1e9;
+            G.stars.forEach(function(s){
+              minD=Math.min(minD,dist(W*fx,H*fy,s.x,s.y));
+            });
+            if(minD>bestD){ bestD=minD; px=W*fx; py=H*fy; }
+          });
+        });
+      }
+      drawShootingHead(px,py,pux,puy,1,now);
+      ctx.strokeStyle="rgba(255,209,102,.95)"; ctx.lineWidth=3;
+      ctx.setLineDash([7,7]);
+      ctx.lineDashOffset=reducedMotion?0:-(now/36)%14;
+      ctx.beginPath(); ctx.arc(px,py,36+cp,0,Math.PI*2); ctx.stroke();
+    } else if(G.coach.key==="draw"&&G.stars.length>1){
+      [G.stars[0],G.stars[1]].forEach(function(gs){
+        ctx.beginPath(); ctx.arc(gs.x,gs.y,starR()+16+cp,0,Math.PI*2); ctx.stroke();
+      });
+    }
+    ctx.setLineDash([]); ctx.lineDashOffset=0;
+  }
+}
+
+function advanceReveal(){
+  G.revealExpired=false;
+  if(G.replay) exitReplay();        /* back to the album & main progress */
+  else startLevel(G.level+1,false); /* advance; never back */
+}
+
+/* ---------- Main loop ---------- */
+var lastT=performance.now(), lastBarAt=0, lastHudCheckAt=0;
+function loop(now){
+  var dt=Math.min(0.05,(now-lastT)/1000); lastT=now;
+  updateParticles(dt,now);
+  if(G.coach||!$("ovAlbum").hidden||!$("ovNewGame").hidden){
+    /* frozen: no timer, no UFO windows, no cloud drift */
+    draw(now);
+    requestAnimationFrame(loop);
+    return;
+  }
+  if(G.mode==="playing"){
+    G.timeLeft-=dt;
+    G.elapsed+=dt;
+    moveClouds(dt,now);
+    if(G.timeLeft<=0){ G.timeLeft=0; refreshHUD(); failLevel(); }
+    else{
+      updateShootingStar(dt); /* may raise the first-time tip */
+      if(!G.coach){           /* tip up: everything else waits */
+        updateUfos(dt,now);
+        updateBoss(dt,now);
+      }
+      if(Math.ceil(G.timeLeft)!==Number($("vTime").textContent)) refreshHUD();
+      else if(now-lastBarAt>110){ /* CSS transition smooths the bar */
+        lastBarAt=now;
+        $("timebar").style.width=clamp(G.timeLeft/Math.max(1,G.levelTime)*100,0,100)+"%";
+      }
+    }
+  } else if(G.mode==="reveal"){
+    moveClouds(dt*0.35,now);
+    updateBoss(dt,now); /* her fleeing trail finishes behind the delivery */
+    var rElapsed=now-G.revealStart;
+    if(!G.stampSoundPlayed&&rElapsed>=1050){ G.stampSoundPlayed=true; sfxStamp(); }
+    if(!reducedMotion&&Math.random()<0.35&&G.stars.length){ /* constellation twinkle */
+      var tw=G.stars[Math.floor(Math.random()*G.stars.length)];
+      burst(tw.x,tw.y,1,"rgba(255,247,234,.95)",20,0.7);
+    }
+    if(now>=G.revealUntil){
+      if(G.coachQueue.length){ G.revealExpired=true; maybeShowCoach(); }
+      else advanceReveal();
+    }
+  } else if(G.mode==="start"||G.mode==="failed"){
+    moveClouds(dt*0.4,now);
+  }
+  /* Button states react to events via refreshHUD(); this periodic
+     check only covers spawns/album toggles, ~7x/s instead of 60x/s. */
+  if(now-lastHudCheckAt>140){
+    lastHudCheckAt=now;
+    updateUfoActions();
+    updateMoreTime();
+    updateRestartButtons();
+  }
+  draw(now);
+  requestAnimationFrame(loop);
+}
+
+/* ---------- Start screen, continue, new game, home ---------- */
+function renderStart(){
+  var cp=G.checkpoint, tot=albumTotals();
+  $("btnPlay").textContent=G.hasProgress
+    ?t("continueLevel").replace("{n}",cp.level):t("play");
+  $("btnNewGame").hidden=!G.hasProgress;
+  $("btnNewGame").textContent=t("newGame");
+  var summary=$("saveSummary");
+  summary.hidden=!G.hasProgress;
+  if(G.hasProgress) summary.textContent=t("saveSummary")
+    .replace("{n}",cp.level).replace("{score}",cp.score)
+    .replace("{coins}",cp.coins)
+    .replace("{dreams}",tot.dreams).replace("{total}",tot.total);
+  $("saveNote").textContent=t("saveNote");
+}
+function continueGame(){
+  var cp=G.checkpoint;
+  G.replay=false; G.replayLevel=0; mainSnapshot=null;
+  G.score=cp.score; G.coins=cp.coins;
+  G.freeDestroyUsed=cp.freeDestroyUsed;
+  G.rewardedLevels=Object.assign({},cp.rewarded);
+  G.delivered=cp.delivered; G.combo=cp.combo; G.lastCoinReward=0;
+  var spent=!!cp.spent;
+  if(cp.shapeId){ G.shape=shapeById(cp.shapeId); G.rot=undefined; G.lastShapeId=cp.shapeId; }
+  startLevel(cp.level,!!cp.shapeId);
+  if(spent){ G.attempt.spent=true; G.checkpoint.spent=true; saveGame(); }
+}
+function renderNewGameConfirm(){
+  $("newGameTitle").textContent=t("newGameTitle");
+  $("newGameBody").textContent=t("newGameBody");
+  $("btnNewGameCancel").textContent=t("cancel");
+  $("btnNewGameConfirm").textContent=t("newGame");
+}
+/* Erasing the current run is never a single tap, wherever it is
+   asked from: start screen, pause or the failed screen. */
+function openNewGameConfirm(){
+  if(G.replay) return;
+  renderNewGameConfirm();
+  $("ovNewGame").hidden=false;
+  $("btnNewGameCancel").focus({preventScroll:true});
+}
+function closeNewGameConfirm(){ $("ovNewGame").hidden=true; }
+function goHome(){
+  if(G.replay) return;
+  G.checkpoint=definitiveCheckpoint(); /* a cleared level stays cleared */
+  saveGame();
+  G.mode="start"; G.drawing=false; G.activePointer=null; G.pendingCloudTap=null;
+  $("ovPause").hidden=true; $("ovFail").hidden=true; $("ovAlbum").hidden=true;
+  $("ovStart").hidden=false;
+  renderStart();
+  refreshHUD();
+  $("btnPlay").focus({preventScroll:true});
+}
+function updateSoundUI(){
+  ["btnSound","btnSoundStart"].forEach(function(id){
+    var b=$(id);
+    b.textContent=G.sound?"♪":"∅";
+    b.style.opacity=G.sound?"1":"0.55";
+    b.setAttribute("aria-label",G.sound?t("soundOn"):t("soundOff"));
+    b.setAttribute("aria-pressed",G.sound?"true":"false");
+  });
+}
+function toggleSound(){
+  G.sound=!G.sound;
+  updateSoundUI();
+  saveGame();
+  if(G.sound) tone(783.99,0.25,"sine",0.1);
+}
+function setLang(next){
+  lang=next;
+  applyLang();
+  saveGame();
+}
+
+/* ---------- Language ---------- */
+function applyLang(){
+  document.documentElement.lang=lang;
+  document.querySelectorAll("[data-i]").forEach(function(el){
+    var k=el.getAttribute("data-i"); if(I18N[lang][k]) el.textContent=I18N[lang][k];
+  });
+  $("titleMain").innerHTML=t("title");
+  $("titleSub").textContent=t("sub");
+  $("howText").innerHTML=t("how");
+  renderStart();
+  $("btnResume").textContent=t("resume");
+  restartSig=""; updateRestartButtons();
+  if(!$("ovRestartConfirm").hidden) renderRestartConfirm();
+  $("btnRestartFrom1").textContent=G.replay?t("backToAlbum"):t("restartFrom1");
+  $("btnFromStart").textContent=G.replay?t("backToAlbum"):t("restartFrom1");
+  ["btnAlbumStart","btnAlbumPause","btnAlbumFail"].forEach(function(id){
+    $(id).textContent="✉ "+t("album");
+  });
+  $("btnReviewStart").textContent=t("reviewTutorial");
+  $("btnReviewPause").textContent=t("reviewTutorial");
+  if(G.coach) renderCoach();
+  ["langPt","langPtStart"].forEach(function(id){
+    $(id).setAttribute("aria-pressed",lang==="pt"?"true":"false"); });
+  ["langEn","langEnStart"].forEach(function(id){
+    $(id).setAttribute("aria-pressed",lang==="en"?"true":"false"); });
+  updateSoundUI();
+  $("btnHomePause").textContent=t("home");
+  if(!$("ovNewGame").hidden) renderNewGameConfirm();
+  $("btnPause").setAttribute("aria-label",t("pause"));
+  if(G.shape) $("dreamName").textContent=dreamPhrase(G.shape);
+  updateReplayBar();
+  if(!$("ovAlbum").hidden) renderAlbum();
+  $("stamp").innerHTML=t("stamp")+"<br>✦";
+  setHint(G.hintKey,G.hintWarn);
+  if(G.mode==="failed") renderFail();
+  if(G.mode==="paused") renderPauseInfo();
+  if(G.mode==="playing"&&G.boss&&$("levelBanner").classList.contains("show"))
+    $("levelBanner").textContent=t("bossWarning");
+  if(G.mode==="reveal"){
+    $("levelBanner").textContent=t("levelDone").replace("{n}",G.level);
+    if(G.lastCoinReward>0)
+      $("coinReward").innerHTML='<span class="coinIcon" aria-hidden="true">☾</span>'+t("coinReward").replace("{n}",G.lastCoinReward);
+    renderDeliveryCard();
+  }
+  ufoActionsSig=""; updateUfoActions();
+  moreTimeSig=""; updateMoreTime();
+}
+$("langPt").addEventListener("click",function(){ setLang("pt"); });
+$("langEn").addEventListener("click",function(){ setLang("en"); });
+$("langPtStart").addEventListener("click",function(){ setLang("pt"); });
+$("langEnStart").addEventListener("click",function(){ setLang("en"); });
+
+/* ---------- Controls ---------- */
+$("btnMoreTime").addEventListener("click",buyMoreTime);
+$("btnDestroyOne").addEventListener("click",destroyOneUfo);
+$("btnDestroyAll").addEventListener("click",destroyAllUfos);
+["btnDestroyOne","btnDestroyAll"].forEach(function(id){
+  $(id).addEventListener("pointerdown",function(e){ e.stopPropagation(); });
+});
+$("btnPlay").addEventListener("click",function(){
+  if(G.hasProgress) continueGame(); else startFromLevel1();
+});
+$("btnNewGame").addEventListener("click",openNewGameConfirm);
+$("btnNewGameCancel").addEventListener("click",closeNewGameConfirm);
+$("btnNewGameConfirm").addEventListener("click",function(){
+  closeNewGameConfirm();
+  startFromLevel1();
+});
+$("btnHomePause").addEventListener("click",goHome);
+$("btnRetry").addEventListener("click",retryLevel);
+$("btnFromStart").addEventListener("click",function(){
+  if(G.replay) exitReplay(); else openNewGameConfirm();
+});
+$("btnRestart").addEventListener("click",openRestartConfirm);
+$("btnRestart2").addEventListener("click",openRestartConfirm);
+$("btnRestartCancel").addEventListener("click",cancelRestartConfirm);
+$("btnRestartConfirm").addEventListener("click",confirmPaidRestart);
+document.addEventListener("keydown",function(e){
+  if(e.key==="Escape"){
+    if(!$("ovNewGame").hidden){ closeNewGameConfirm(); return; }
+    if(G.mode==="confirmRestart"){ cancelRestartConfirm(); return; }
+    if(!$("ovAlbum").hidden){ closeAlbum(); return; }
+    if(G.mode==="paused"){ resumeGame(); return; }
+    if(G.mode==="playing"||G.mode==="reveal"){
+      G.pausedDeliveryElapsed=performance.now()-G.deliveryStart; pauseGame();
+    }
+    return;
+  }
+  if(e.key==="Tab"){
+    var modal=null;
+    ["ovNewGame","ovRestartConfirm","ovAlbum","ovPause","ovFail"].forEach(function(id){
+      if(!modal&&!$(id).hidden) modal=$(id);
+    });
+    if(modal){
+      var focusables=modal.querySelectorAll("button:not([disabled]):not([hidden])");
+      if(focusables.length){
+        var first=focusables[0], last=focusables[focusables.length-1];
+        if(e.shiftKey&&document.activeElement===first){ e.preventDefault(); last.focus(); }
+        else if(!e.shiftKey&&document.activeElement===last){ e.preventDefault(); first.focus(); }
+      }
+    }
+  }
+});
+$("btnRestartFrom1").addEventListener("click",function(){
+  if(G.replay) exitReplay(); else openNewGameConfirm();
+});
+["btnAlbumStart","btnAlbumPause","btnAlbumFail"].forEach(function(id){
+  $(id).addEventListener("click",function(){
+    if(G.replay) exitReplay(); else openAlbum();
+  });
+});
+$("btnAlbumClose").addEventListener("click",closeAlbum);
+$("btnCoachGot").addEventListener("click",dismissCoach);
+$("btnReviewStart").addEventListener("click",reviewTutorial);
+$("btnReviewPause").addEventListener("click",reviewTutorial);
+$("btnExitReplay").addEventListener("click",exitReplay);
+$("btnPause").addEventListener("click",function(){
+  if(G.mode==="paused") resumeGame();
+  else { G.pausedDeliveryElapsed=performance.now()-G.deliveryStart; pauseGame(); }
+});
+$("btnResume").addEventListener("click",resumeGame);
+$("btnSound").addEventListener("click",toggleSound);
+$("btnSoundStart").addEventListener("click",toggleSound);
+function autoPause(){
+  if(G.mode==="playing"||G.mode==="reveal"){
+    G.pausedDeliveryElapsed=performance.now()-G.deliveryStart; pauseGame();
+  }
+  saveGame(); /* definitive state only, whatever is on screen */
+}
+document.addEventListener("visibilitychange",function(){
+  if(document.hidden) autoPause();
+});
+window.addEventListener("blur",autoPause);
+window.addEventListener("pagehide",saveGame);
+window.addEventListener("beforeunload",saveGame);
+document.addEventListener("gesturestart",function(e){
+  if(!(e.target.closest&&e.target.closest(".card"))) e.preventDefault();
+});
+document.addEventListener("wheel",function(e){
+  if(e.ctrlKey&&!(e.target.closest&&e.target.closest(".card"))) e.preventDefault();
+},{passive:false});
+canvas.addEventListener("contextmenu",function(e){ e.preventDefault(); });
+
+/* ---------- Boot: saved progress, a calm sky behind the start card ---------- */
+loadSave();
+G.shape=(G.hasProgress&&G.checkpoint.shapeId)
+  ?shapeById(G.checkpoint.shapeId):SHAPES[1];
+G.lastShapeId=G.shape.id;
+G.levelTime=G.timeLeft=levelConfig(G.level).time;
+resize();
+layoutStars(true);
+makeClouds();
+$("dreamName").textContent=dreamPhrase(G.shape);
+renderSeq();
+applyLang();
+refreshHUD();
+if(window.ResizeObserver) new ResizeObserver(resize).observe($("skyWrap"));
+window.addEventListener("resize",resize);
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
